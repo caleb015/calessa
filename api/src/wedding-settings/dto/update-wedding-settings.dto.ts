@@ -209,6 +209,12 @@ export class UpdateWeddingSettingsDto {
   rsvpBannerImageUrl?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  @Matches(PHOTO_URL, { message: 'rsvpBackgroundImageUrl must be a web link (https://…)' })
+  rsvpBackgroundImageUrl?: string;
+
+  @IsOptional()
   @IsBoolean()
   homepageGalleryShuffle?: boolean;
 

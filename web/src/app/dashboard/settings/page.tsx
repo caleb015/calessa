@@ -264,6 +264,7 @@ export default function SettingsPage() {
           {text('rsvpHeading', 'RSVP Page Heading', { placeholder: "You're Invited", tooltip: "The small heading above “RSVP” on the RSVP page. Leave empty to show “You're Invited”." })}
           {text('rsvpTagline', 'RSVP Page Tagline', { placeholder: "We can't wait to celebrate with you.", tooltip: 'The small line under your names at the top of the RSVP page.' })}
           {text('rsvpSubtext', 'RSVP Page Subtext', { placeholder: 'My Hoomans are tying the knot!!', tooltip: 'The handwritten line in the invitation code box, below Odie.' })}
+          {photo('rsvpBackgroundImageUrl', 'RSVP Page Background (optional)', 'The photo behind the RSVP page. It fills the whole screen, so a photo without important detail near the edges works best. Leave empty to keep the built-in background.')}
           <div className="space-y-3 pt-1">
             {toggle('isRsvpEnabled', 'RSVPs open')}
             {toggle('allowMaybe', 'Allow "Maybe" response')}

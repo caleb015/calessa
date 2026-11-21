@@ -22,7 +22,11 @@ interface Props {
   subtext?: string;
   /** When and where, shown under the names and again above the RSVP form. */
   details?: WeddingDetails | null;
+  /** The page's background photo (set in Settings; the built-in one otherwise). */
+  backgroundUrl?: string;
 }
+
+export const DEFAULT_RSVP_BACKGROUND = '/images/rsvp-bg.jpg';
 
 export default function RsvpEntryPage({
   initialCode = '',
@@ -31,6 +35,7 @@ export default function RsvpEntryPage({
   tagline = "We can't wait to celebrate with you.",
   subtext = 'My Hoomans are tying the knot!!',
   details = null,
+  backgroundUrl = DEFAULT_RSVP_BACKGROUND,
 }: Props) {
   const [code, setCode] = useState(initialCode);
   const [error, setError] = useState('');
@@ -93,7 +98,7 @@ export default function RsvpEntryPage({
 
       {/* Full-page background image — behind everything */}
       <div className="fixed inset-0 -z-10 object-[center_20%]">
-        <Image src="/images/rsvp-bg.jpg" alt="" fill className="object-cover" />
+        <Image src={backgroundUrl} alt="" fill sizes="100vw" className="object-cover" />
       </div>
 
 

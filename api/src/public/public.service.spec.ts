@@ -45,6 +45,7 @@ const mockSettings = {
   heroMobileTextOffsetY: null,
   heroTextOffset: null,
   rsvpBannerImageUrl: null,
+  rsvpBackgroundImageUrl: null,
   isPublic: true,
   isRsvpEnabled: true,
   allowMaybe: false,
@@ -94,6 +95,7 @@ describe('PublicService', () => {
       expect(result).toHaveProperty('rsvpHeading');
       ['fontHeading', 'fontHeadingUrl', 'fontBody', 'fontBodyUrl', 'fontAccent', 'fontAccentUrl', 'fontHero', 'fontHeroUrl', 'heroTextAlign', 'heroTextOffset', 'heroMobileImageUrl', 'heroMobileImageOffsetY', 'heroTextOffsetY', 'heroMobileTextOffsetY'].forEach(k => expect(result).toHaveProperty(k));
       expect(result).toHaveProperty('rsvpBannerImageUrl');
+      expect(result).toHaveProperty('rsvpBackgroundImageUrl');
       expect(result).toHaveProperty('rsvpTagline');
       expect(result).toHaveProperty('rsvpSubtext');
       expect(result).toHaveProperty('themeAccent');

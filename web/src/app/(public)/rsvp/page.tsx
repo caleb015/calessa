@@ -17,6 +17,7 @@ export default async function RsvpPage({ searchParams }: { searchParams: Promise
       tagline={settings?.rsvpTagline ?? undefined}
       subtext={settings?.rsvpSubtext ?? undefined}
       details={weddingDetails(settings, events)}
+      backgroundUrl={settings?.rsvpBackgroundImageUrl?.trim() || undefined}
     />
   );
 }

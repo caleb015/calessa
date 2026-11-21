@@ -207,7 +207,7 @@ describe('WeddingSettings (e2e)', () => {
     const patch = (body: object) => request(app.getHttpServer()).patch('/admin/settings').set('Authorization', token).send(body);
 
     afterAll(async () => {
-      await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { welcomeImageUrl: null, rsvpBannerImageUrl: null, rsvpHeading: null, fontHeading: null, fontHeadingUrl: null, fontBody: null, fontBodyUrl: null, fontAccent: null, fontAccentUrl: null, fontHero: null, fontHeroUrl: null, heroTextAlign: null, heroTextOffset: null, heroMobileImageUrl: null, heroMobileImageOffsetY: null, heroTextOffsetY: null, heroMobileTextOffsetY: null } });
+      await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { welcomeImageUrl: null, rsvpBannerImageUrl: null, rsvpBackgroundImageUrl: null, rsvpHeading: null, fontHeading: null, fontHeadingUrl: null, fontBody: null, fontBodyUrl: null, fontAccent: null, fontAccentUrl: null, fontHero: null, fontHeroUrl: null, heroTextAlign: null, heroTextOffset: null, heroMobileImageUrl: null, heroMobileImageOffsetY: null, heroTextOffsetY: null, heroMobileTextOffsetY: null } });
     });
 
     it('saves the welcome and RSVP banner photos and shows them on the public site', async () => {
@@ -230,6 +230,14 @@ describe('WeddingSettings (e2e)', () => {
       expect((await request(app.getHttpServer()).get('/public/settings').expect(200)).body.rsvpHeading).toBe('Join us in Antipolo');
       await patch({ rsvpHeading: 'x'.repeat(101) }).expect(400);
       await patch({ rsvpHeading: '' }).expect(200);
+    });
+
+    it('saves a background photo for the RSVP page, shows it on the public site, and removes it when emptied', async () => {
+      const bg = 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_2400/v1/calessa/rsvp-bg.jpg';
+      await patch({ rsvpBackgroundImageUrl: bg }).expect(200);
+      expect((await request(app.getHttpServer()).get('/public/settings').expect(200)).body).toMatchObject({ rsvpBackgroundImageUrl: bg });
+      expect((await patch({ rsvpBackgroundImageUrl: '' }).expect(200)).body.rsvpBackgroundImageUrl).toBeNull();
+      await patch({ rsvpBackgroundImageUrl: 'javascript:alert(1)' }).expect(400);
     });
 
     it('saves fonts (a Google Fonts name, or an uploaded file) and shows them on the public site', async () => {

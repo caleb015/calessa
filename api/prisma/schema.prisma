@@ -83,6 +83,8 @@ model WeddingSettings {
   welcomeImageUrl           String?
   /// Photo behind the homepage's "Will you join us?" banner (none = plain colour).
   rsvpBannerImageUrl        String?
+  /// Background photo of the RSVP page (empty = the site's built-in background).
+  rsvpBackgroundImageUrl    String?
   /// Show the homepage's Moments photos in a fresh random order on each visit.
   homepageGalleryShuffle    Boolean   @default(false)
   inviteSubject             String?

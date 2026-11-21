@@ -9,6 +9,7 @@ export interface WeddingSettings {
   heroImageOffsetY: number | null;
   heroImageHeight: number | null;
   heroMobileImageUrl?: string | null;
+  rsvpBackgroundImageUrl?: string | null;
   heroMobileImageOffsetY?: number | null;
   heroTextAlign?: string | null;
   heroTextOffset?: string | null;

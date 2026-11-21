@@ -64,7 +64,7 @@ export class PublicService {
     const {
       coupleNameA, coupleNameB, weddingDate, siteTitle,
       siteDescription, heroImageUrl, heroImageOffsetX, heroImageOffsetY, heroImageHeight, heroMobileImageUrl, heroMobileImageOffsetY, heroTextAlign, heroTextOffset, heroTextOffsetY, heroMobileTextOffsetY, monogramUrl, rsvpHeading, rsvpTagline, rsvpSubtext, welcomeMessage,
-      welcomeImageUrl, rsvpBannerImageUrl,
+      welcomeImageUrl, rsvpBannerImageUrl, rsvpBackgroundImageUrl,
       themeBackground, themeForeground, themeMuted, themeAccent, themeBorder,
       themeSurface, themeInverseBackground, themeOverlayText, themeOverlayScrim,
       fontHeading, fontHeadingUrl, fontBody, fontBodyUrl, fontAccent, fontAccentUrl, fontHero, fontHeroUrl,
@@ -75,7 +75,7 @@ export class PublicService {
     return {
       coupleNameA, coupleNameB, weddingDate, siteTitle,
       siteDescription, heroImageUrl, heroImageOffsetX, heroImageOffsetY, heroImageHeight, heroMobileImageUrl, heroMobileImageOffsetY, heroTextAlign, heroTextOffset, heroTextOffsetY, heroMobileTextOffsetY, monogramUrl, rsvpHeading, rsvpTagline, rsvpSubtext, welcomeMessage,
-      welcomeImageUrl, rsvpBannerImageUrl,
+      welcomeImageUrl, rsvpBannerImageUrl, rsvpBackgroundImageUrl,
       themeBackground, themeForeground, themeMuted, themeAccent, themeBorder,
       themeSurface, themeInverseBackground, themeOverlayText, themeOverlayScrim,
       fontHeading, fontHeadingUrl, fontBody, fontBodyUrl, fontAccent, fontAccentUrl, fontHero, fontHeroUrl,
