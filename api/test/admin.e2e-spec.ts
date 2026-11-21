@@ -104,6 +104,7 @@ describe('Admin (e2e)', () => {
       expect(res.text).toContain('Name');
       expect(res.text).toContain('Invitation Code');
       expect(res.text).toContain('RSVP Status');
+      expect(res.text.split('\n')[0]).toMatch(/"Plus One Of","Party Name"$/);
     });
 
     it('includes real guest data, with the comma in the name kept inside a single quoted column', async () => {
@@ -115,6 +116,19 @@ describe('Admin (e2e)', () => {
       expect(res.text).toContain('"Smith, Jane"');
       expect(res.text).toContain('ADMINE2E1');
       expect(res.text).toContain('ATTENDING');
+    });
+
+    it("gives each guest's plus-one link and party name", async () => {
+      const host = await prisma.guest.create({ data: { primaryName: 'CSV Host', invitationCode: 'ADMINE2E2', partyName: 'The Host Family' } });
+      await prisma.guest.create({ data: { primaryName: 'CSV Plus', invitationCode: 'ADMINE2E3', plusOneOfId: host.id } });
+      try {
+        const res = await request(app.getHttpServer()).get('/admin/export/guests.csv').set('Authorization', token).expect(200);
+        const line = (code: string) => res.text.split('\n').find(l => l.includes(code))!;
+        expect(line('ADMINE2E2')).toMatch(/,"","The Host Family"$/);
+        expect(line('ADMINE2E3')).toMatch(/,"CSV Host",""$/);
+      } finally {
+        await prisma.guest.deleteMany({ where: { invitationCode: { in: ['ADMINE2E2', 'ADMINE2E3'] } } });
+      }
     });
   });
 

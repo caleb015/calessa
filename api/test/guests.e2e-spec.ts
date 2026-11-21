@@ -279,4 +279,138 @@ describe('Guests (e2e)', () => {
         .expect(404);
     });
   });
+
+  // ── Bulk import with plus ones ────────────────────────────────────────────────
+
+  describe('Bulk import with plus ones', () => {
+    const bulk = (guests: object[]) =>
+      request(app.getHttpServer()).post('/admin/guests/bulk').set('Authorization', token).send({ guests }).expect(201).then(r => r.body);
+    const find = (primaryName: string) =>
+      prisma.guest.findFirst({ where: { primaryName }, include: { plusOneOf: { select: { primaryName: true } } } });
+
+    it('links plus ones by name, to guests earlier, later or already on the list, and sets party names', async () => {
+      await prisma.guest.create({ data: { primaryName: 'E2E Test Already Here', invitationCode: 'E2EBULK01' } });
+      const result = await bulk([
+        { primaryName: 'E2E Test Bulk Ella', plusOneOfName: 'e2e test  bulk marco' }, // before Marco; case and spaces ignored
+        { primaryName: 'E2E Test Bulk Marco', group: 'Family', partyName: 'The Reyes Family' },
+        { primaryName: 'E2E Test Bulk Theo', plusOneOfName: 'E2E Test Bulk Ella' }, // a plus one's plus one
+        { primaryName: 'E2E Test Bulk Ana', plusOneOfName: 'E2E Test Already Here' },
+        { primaryName: 'E2E Test Bulk Solo', plusOneOfName: '' },
+      ]);
+      expect(result).toEqual({ created: 5, skipped: 0, errors: [] });
+      expect((await find('E2E Test Bulk Ella'))?.plusOneOf?.primaryName).toBe('E2E Test Bulk Marco');
+      expect((await find('E2E Test Bulk Theo'))?.plusOneOf?.primaryName).toBe('E2E Test Bulk Ella');
+      expect((await find('E2E Test Bulk Ana'))?.plusOneOf?.primaryName).toBe('E2E Test Already Here');
+      expect(await find('E2E Test Bulk Marco')).toMatchObject({ partyName: 'The Reyes Family', plusOneOfId: null });
+      expect(await find('E2E Test Bulk Solo')).toMatchObject({ plusOneOfId: null });
+    });
+
+    it('skips rows whose guest is missing, ambiguous, themselves, or in a loop, and adds the rest', async () => {
+      await prisma.guest.createMany({ data: [
+        { primaryName: 'E2E Test Twin', invitationCode: 'E2EBULK02' },
+        { primaryName: 'E2E Test Twin', invitationCode: 'E2EBULK03' },
+      ] });
+      const result = await bulk([
+        { primaryName: 'E2E Test Skip Missing', plusOneOfName: 'E2E Test Nobody' },
+        { primaryName: 'E2E Test Skip Twin', plusOneOfName: 'E2E Test Twin' },
+        { primaryName: 'E2E Test Skip Self', plusOneOfName: 'E2E Test Skip Self' },
+        { primaryName: 'E2E Test Skip Loop A', plusOneOfName: 'E2E Test Skip Loop B' },
+        { primaryName: 'E2E Test Skip Loop B', plusOneOfName: 'E2E Test Skip Loop A' },
+        { primaryName: 'E2E Test Fine' },
+      ]);
+      expect(result.created).toBe(1);
+      expect(result.errors.map((e: { row: number; reason: string }) => [e.row, e.reason])).toEqual([
+        [1, expect.stringContaining('No guest named "E2E Test Nobody"')],
+        [2, expect.stringContaining('More than one guest is named "E2E Test Twin"')],
+        [3, expect.stringContaining("can't be their own plus one")],
+        [4, expect.stringContaining('loop')],
+        [5, expect.stringContaining('loop')],
+      ]);
+      expect(await prisma.guest.count({ where: { primaryName: { startsWith: 'E2E Test Skip' } } })).toBe(0);
+    });
+
+    it("skips a plus one whose guest couldn't be added, so both can be fixed and imported again", async () => {
+      const result = await bulk([
+        { primaryName: 'E2E Test Bad Host', email: 'not-an-email' },
+        { primaryName: 'E2E Test Bad Host Plus', plusOneOfName: 'E2E Test Bad Host' },
+      ]);
+      expect(result.created).toBe(0);
+      expect(result.errors.map((e: { row: number; reason: string }) => [e.row, e.reason])).toEqual([
+        [1, expect.stringContaining('email')],
+        [2, 'Not added because "E2E Test Bad Host" (line 1) wasn\'t added'],
+      ]);
+      // Fixed and imported again, both go in, linked.
+      expect(await bulk([
+        { primaryName: 'E2E Test Bad Host', email: 'host@example.com' },
+        { primaryName: 'E2E Test Bad Host Plus', plusOneOfName: 'E2E Test Bad Host' },
+      ])).toEqual({ created: 2, skipped: 0, errors: [] });
+      expect((await find('E2E Test Bad Host Plus'))?.plusOneOf?.primaryName).toBe('E2E Test Bad Host');
+    });
+  });
+
+  // ── Plus ones ─────────────────────────────────────────────────────────────────
+
+  describe('Plus ones', () => {
+    const create = (body: object) =>
+      request(app.getHttpServer()).post('/admin/guests').set('Authorization', token).send(body).expect(201).then(r => r.body);
+    const patch = (id: string, body: object) =>
+      request(app.getHttpServer()).patch(`/admin/guests/${id}`).set('Authorization', token).send(body);
+    const get = (id: string) =>
+      request(app.getHttpServer()).get(`/admin/guests/${id}`).set('Authorization', token).expect(200).then(r => r.body);
+
+    it('links several plus ones to one guest, and shows them both ways', async () => {
+      const host = await create({ primaryName: 'E2E Test Host' });
+      const first = await create({ primaryName: 'E2E Test Plus A', plusOneOfId: host.id });
+      const second = await create({ primaryName: 'E2E Test Plus B' });
+      await patch(second.id, { plusOneOfId: host.id }).expect(200);
+
+      const hostView = await get(host.id);
+      expect(hostView.plusOneOf).toBeNull();
+      expect(hostView.plusOnes.map((g: { primaryName: string }) => g.primaryName)).toEqual(['E2E Test Plus A', 'E2E Test Plus B']);
+      expect(hostView.plusOnes[0]).toMatchObject({ id: first.id, rsvp: null });
+      expect((await get(first.id)).plusOneOf).toEqual({ id: host.id, primaryName: 'E2E Test Host' });
+
+      const list = (await request(app.getHttpServer()).get('/admin/guests').set('Authorization', token).expect(200)).body;
+      expect(list.find((g: { id: string }) => g.id === second.id).plusOneOf).toEqual({ id: host.id, primaryName: 'E2E Test Host' });
+      expect(list.find((g: { id: string }) => g.id === host.id).plusOnes).toHaveLength(2);
+    });
+
+    it('unlinks a plus one with null or an empty value', async () => {
+      const host = await create({ primaryName: 'E2E Test Host 2' });
+      const a = await create({ primaryName: 'E2E Test Plus C', plusOneOfId: host.id });
+      const b = await create({ primaryName: 'E2E Test Plus D', plusOneOfId: host.id });
+      expect((await patch(a.id, { plusOneOfId: null }).expect(200)).body.plusOneOfId).toBeNull();
+      expect((await patch(b.id, { plusOneOfId: '' }).expect(200)).body.plusOneOfId).toBeNull();
+      expect((await get(host.id)).plusOnes).toEqual([]);
+    });
+
+    it('keeps the plus ones (unlinked) when their guest is deleted', async () => {
+      const host = await create({ primaryName: 'E2E Test Host 3' });
+      const plus = await create({ primaryName: 'E2E Test Plus E', plusOneOfId: host.id });
+      await request(app.getHttpServer()).delete(`/admin/guests/${host.id}`).set('Authorization', token).expect(204);
+      const kept = await get(plus.id);
+      expect(kept.primaryName).toBe('E2E Test Plus E');
+      expect(kept.plusOneOfId).toBeNull();
+    });
+
+    it('refuses a guest being their own plus one, or a loop', async () => {
+      const a = await create({ primaryName: 'E2E Test Loop A' });
+      const b = await create({ primaryName: 'E2E Test Loop B', plusOneOfId: a.id });
+      const c = await create({ primaryName: 'E2E Test Loop C', plusOneOfId: b.id });
+      expect((await patch(a.id, { plusOneOfId: a.id }).expect(400)).body.message).toMatch(/own plus one/);
+      expect((await patch(a.id, { plusOneOfId: b.id }).expect(400)).body.message).toMatch(/loop/);
+      expect((await patch(a.id, { plusOneOfId: c.id }).expect(400)).body.message).toMatch(/loop/);
+      expect((await get(a.id)).plusOneOfId).toBeNull(); // unchanged
+    });
+
+    it('refuses a guest that doesn\'t exist, or a value that isn\'t a guest id', async () => {
+      const a = await create({ primaryName: 'E2E Test Lonely' });
+      await patch(a.id, { plusOneOfId: '00000000-0000-4000-8000-000000000000' }).expect(400);
+      await patch(a.id, { plusOneOfId: 'not-an-id' }).expect(400);
+      await request(app.getHttpServer()).post('/admin/guests').set('Authorization', token)
+        .send({ primaryName: 'E2E Test Orphan', plusOneOfId: '00000000-0000-4000-8000-000000000000' }).expect(400);
+    });
+
+    it('needs a login', () => request(app.getHttpServer()).patch('/admin/guests/x').send({ plusOneOfId: null }).expect(401));
+  });
 });

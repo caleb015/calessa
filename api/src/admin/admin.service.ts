@@ -49,13 +49,13 @@ export class AdminService {
   async exportGuestsCsv(): Promise<string> {
     const guests = await this.prisma.guest.findMany({
       orderBy: { primaryName: 'asc' },
-      include: { rsvp: true },
+      include: { rsvp: true, plusOneOf: { select: { primaryName: true } } },
     });
 
     const headers = [
       'Name', 'Email', 'Phone', 'Group',
       'Allowed Party Size', 'Plus One Allowed', 'Requires Meal Selection',
-      'Invitation Code', 'RSVP Status', 'Notes',
+      'Invitation Code', 'RSVP Status', 'Notes', 'Plus One Of', 'Party Name',
     ];
 
     const rows = guests.map(g => [
@@ -69,6 +69,8 @@ export class AdminService {
       g.invitationCode,
       g.rsvp?.status ?? 'PENDING',
       g.notes ?? '',
+      g.plusOneOf?.primaryName ?? '',
+      g.partyName ?? '',
     ]);
 
     return [headers, ...rows]

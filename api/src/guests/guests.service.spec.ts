@@ -72,7 +72,13 @@ describe('GuestsService', () => {
       expect(result).toEqual(mockGuest);
       expect(mockPrisma.guest.findUnique).toHaveBeenCalledWith({
         where: { id: 'guest-1' },
-        include: { rsvp: true, seatingAssignment: { include: { table: true } } },
+        include: expect.objectContaining({
+          rsvp: true,
+          seatingAssignment: { include: { table: true } },
+          // who they're a plus one of, and their own plus ones
+          plusOneOf: { select: { id: true, primaryName: true } },
+          plusOnes: expect.objectContaining({ select: expect.objectContaining({ id: true, primaryName: true }) }),
+        }),
       });
     });
 

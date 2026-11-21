@@ -146,12 +146,22 @@ export interface ContactPerson {
 export interface RsvpGuest {
   id: string;
   primaryName: string;
+  /** How the RSVP page greets the party; blank lists everyone's names. */
+  partyName?: string | null;
   email: string | null;
   phone: string | null;
   allowedPartySize: number;
   plusOneAllowed: boolean;
   requiresMealSelection: boolean;
   rsvp: RsvpRecord | null;
+  /** The guest's plus ones (and theirs), whom the guest can answer for from this link. */
+  household?: HouseholdMember[];
+}
+
+export interface HouseholdMember {
+  id: string;
+  primaryName: string;
+  rsvp: { status: RsvpRecord['status']; dietaryRestrictions: string | null } | null;
 }
 
 export interface RsvpRecord {

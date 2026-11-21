@@ -71,11 +71,11 @@ export default function RsvpsPage() {
 
   const inputClass = 'border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-gray-900 w-full';
 
-  if (loading) return <div className="p-8 text-gray-400 text-sm">Loading...</div>;
+  if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 md:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-semibold text-gray-900">RSVPs</h1>
         {tab === 'responses' && <a
           href={adminApi.exportRsvpsCsv()}
@@ -127,8 +127,8 @@ export default function RsvpsPage() {
               <th className="text-left px-4 py-3 text-xs text-gray-500 font-medium">Guest</th>
               <th className="text-left px-4 py-3 text-xs text-gray-500 font-medium">Status</th>
               <th className="text-left px-4 py-3 text-xs text-gray-500 font-medium">Guests</th>
-              <th className="text-left px-4 py-3 text-xs text-gray-500 font-medium">Meal</th>
-              <th className="text-left px-4 py-3 text-xs text-gray-500 font-medium">Submitted</th>
+              <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">Meal</th>
+              <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">Submitted</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -153,10 +153,10 @@ export default function RsvpsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-600">{rsvp.attendeeCount}</td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{rsvp.mealPreference ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{new Date(rsvp.submittedAt).toLocaleDateString()}</td>
+                  <td className="hidden md:table-cell px-4 py-3 text-gray-500 text-xs">{rsvp.mealPreference ?? '—'}</td>
+                  <td className="hidden md:table-cell px-4 py-3 text-gray-500 text-xs">{new Date(rsvp.submittedAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-2 justify-end" onClick={e => e.stopPropagation()}>
+                    <div className="flex gap-3 md:gap-2 justify-end" onClick={e => e.stopPropagation()}>
                       {editingId === rsvp.id ? (
                         <>
                           <button onClick={handleSaveEdit} disabled={saving} className="text-xs bg-gray-900 text-white px-3 py-1 rounded disabled:opacity-50">Save</button>
@@ -178,12 +178,15 @@ export default function RsvpsPage() {
                 {expanded === rsvp.id && (
                   <tr className="bg-gray-50 border-b border-gray-100">
                     <td colSpan={6} className="px-4 py-3">
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs text-gray-600">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs text-gray-600 [overflow-wrap:anywhere]">
+                        {/* Hidden from the table on phones, so shown here instead */}
+                        <div className="md:hidden"><span className="text-gray-400 block">Meal</span>{rsvp.mealPreference ?? '—'}</div>
+                        <div className="md:hidden"><span className="text-gray-400 block">Submitted</span>{new Date(rsvp.submittedAt).toLocaleDateString()}</div>
                         <div><span className="text-gray-400 block">Email</span>{rsvp.email ?? '—'}</div>
                         <div><span className="text-gray-400 block">Plus-one</span>{rsvp.plusOneName ?? '—'}</div>
                         <div><span className="text-gray-400 block">Dietary</span>{rsvp.dietaryRestrictions ?? '—'}</div>
                         <div><span className="text-gray-400 block">Song request</span>{rsvp.songRequest ?? '—'}</div>
-                        {rsvp.message && <div className="col-span-4"><span className="text-gray-400 block">Message</span>{rsvp.message}</div>}
+                        {rsvp.message && <div className="col-span-2 md:col-span-4"><span className="text-gray-400 block">Message</span>{rsvp.message}</div>}
                       </div>
                     </td>
                   </tr>

@@ -117,7 +117,7 @@ export default function SettingsPage() {
   };
   const handleSave = (e: React.FormEvent) => { e.preventDefault(); save(); };
 
-  if (loading) return <div className="p-8 text-gray-400 text-sm">Loading...</div>;
+  if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
 
   const inputClass = 'w-full border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent';
   const labelClass = 'block text-xs font-medium text-gray-600 mb-1';
@@ -182,7 +182,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-8 max-w-2xl">
+    <div className="p-4 md:p-8 max-w-2xl">
       <h1 className="text-2xl font-semibold text-gray-900 mb-4">Wedding Settings</h1>
 
       <nav aria-label="Settings sections" className="flex flex-wrap gap-1.5 mb-6">
@@ -200,11 +200,11 @@ export default function SettingsPage() {
         </Section>
 
         <Section id="couple">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {text('coupleNameA', 'Name A')}
             {text('coupleNameB', 'Name B')}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="weddingDate" className={labelClass}>Wedding Date</label>
               <input id="weddingDate" type="datetime-local" className={inputClass}
@@ -226,7 +226,7 @@ export default function SettingsPage() {
           {photo('heroImageUrl', 'Hero Image URL')}
           {photo('heroMobileImageUrl', 'Phone Hero Image (optional)', 'A separate photo for phones, whose tall screens crop a landscape photo hard: a portrait photo works best. Phones download only this one. Leave empty to use the Hero Image on phones too. Hero Horizontal/Vertical Offset then apply to computers only; phones use Phone Hero Vertical Offset.')}
           {percent('heroMobileImageOffsetY', 'Phone Hero Vertical Offset', 'Moves the hero photo up or down on phones, by this percentage of the hero’s height. 0 = no shift (default). Positive moves it up, negative moves it down. The photo zooms in a little as it moves, so no gap appears. Once set (or once there is a phone photo), the Hero Horizontal/Vertical Offset apply to computers only.', '0', -50, 50)}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {percent('heroImageOffsetX', 'Hero Horizontal Offset', 'Shifts the photo by this percentage of its own width. 0 = no shift (default). Positive moves the image right, negative moves it left.', '0', -50, 50)}
             {percent('heroImageOffsetY', 'Hero Vertical Offset', 'Shifts the photo by this percentage of its own height. 0 = no shift (default). Positive moves the image up, negative moves it down.', '0', -50, 50)}
           </div>
@@ -241,13 +241,13 @@ export default function SettingsPage() {
               {HERO_TEXT_ALIGNS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {heroTextOffset('heroTextOffset', 'Hero Text Horizontal Offset', 'e.g. -120px or -10%',
               'Moves the hero text sideways from the centre of the photo, in pixels (120px) or a percentage of the screen width (10%). Negative moves it left, positive moves it right. Applies on tablets and computers; on phones the names already fill the width.')}
             {heroTextOffset('heroTextOffsetY', 'Hero Text Vertical Offset', 'e.g. 80px or 15%',
               'Moves the hero text up or down from the middle of the photo, in pixels (80px) or a percentage of the photo’s height (15%). Positive moves it up, negative moves it down, like the photo’s own offset. Applies on phones too, unless Phone Hero Text Vertical Offset is set.')}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {heroTextOffset('heroMobileTextOffsetY', 'Phone Hero Text Vertical Offset', 'e.g. -60px or -10%',
               'Moves the hero text up or down on phones only, in pixels or a percentage of the photo’s height. Positive moves it up, negative moves it down. Leave empty for phones to follow Hero Text Vertical Offset; computers always use that one.')}
           </div>
@@ -275,7 +275,7 @@ export default function SettingsPage() {
 
         <Section id="look" description="The monogram and colours used across the public site. Leave a colour blank to use the default shown.">
           {photo('monogramUrl', 'Monogram URL', 'Shown in the site’s top navigation and as the browser tab icon.')}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {THEME_COLORS.map(({ key, label, tooltip, defaultValue }) => (
               <ColorInput
                 key={key}

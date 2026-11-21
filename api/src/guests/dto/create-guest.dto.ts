@@ -1,8 +1,8 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
 
 // Trims text and treats a blank optional field as "not provided" (forms send '' for empty inputs).
-const blankToUndefined = () =>
+export const blankToUndefined = () =>
   Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value));
 
 export class CreateGuestDto {
@@ -52,4 +52,17 @@ export class CreateGuestDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  /** How the RSVP page greets this guest's party; blank lists everyone's names. */
+  @blankToUndefined()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  partyName?: string;
+
+  /** The guest this one is a plus one of. */
+  @blankToUndefined()
+  @IsOptional()
+  @IsUUID()
+  plusOneOfId?: string;
 }

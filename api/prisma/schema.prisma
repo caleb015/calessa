@@ -122,12 +122,21 @@ model Guest {
   requiresMealSelection Boolean  @default(false)
   invitationCode        String   @unique
   notes                 String?
+  /// How the RSVP page greets this guest's party ("Hello, The Reyes Family!"). Blank lists everyone's names.
+  partyName             String?
+  /// The guest this guest is a plus one of (one guest can have several plus ones). Deleting that guest
+  /// keeps their plus ones, just unlinked.
+  plusOneOfId           String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
+  plusOneOf         Guest?             @relation("PlusOnes", fields: [plusOneOfId], references: [id], onDelete: SetNull)
+  plusOnes          Guest[]            @relation("PlusOnes")
   rsvp              Rsvp?
   seatingAssignment SeatingAssignment?
   galleryUploads    GalleryImage[]
+
+  @@index([plusOneOfId])
 }
 
 model Rsvp {

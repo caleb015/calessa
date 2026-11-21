@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { publicApi, ApiError } from '@/lib/api';
-import type { RsvpGuest } from '@/types/api';
+import type { HouseholdMember, RsvpGuest } from '@/types/api';
 
 interface Props {
   code: string;
@@ -12,6 +12,14 @@ interface Props {
 }
 
 type Status = 'ATTENDING' | 'DECLINED' | 'MAYBE';
+
+/** An answer for someone in the guest's party; no status means "let them answer themselves". */
+interface PartyAnswer { status: Status | null; dietaryRestrictions: string }
+
+const partyAnswer = (m: HouseholdMember): PartyAnswer => ({
+  status: m.rsvp && m.rsvp.status !== 'PENDING' ? m.rsvp.status : null,
+  dietaryRestrictions: m.rsvp?.dietaryRestrictions ?? '',
+});
 
 export default function RsvpForm({ code, guest, settings }: Props) {
   const existing = guest.rsvp;
@@ -25,12 +33,19 @@ export default function RsvpForm({ code, guest, settings }: Props) {
   const [dietaryRestrictions, setDietaryRestrictions] = useState(existing?.dietaryRestrictions ?? '');
   const [message, setMessage] = useState(existing?.message ?? '');
   const [songRequest, setSongRequest] = useState(existing?.songRequest ?? '');
+  const household = guest.household ?? [];
+  const [party, setParty] = useState<Record<string, PartyAnswer>>(() => Object.fromEntries(household.map(m => [m.id, partyAnswer(m)])));
+  const setPartyAnswer = (id: string, change: Partial<PartyAnswer>) => setParty(p => ({ ...p, [id]: { ...p[id], ...change } }));
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
   const isAttending = status === 'ATTENDING' || status === 'MAYBE';
+  const comes = (s: Status | null) => s === 'ATTENDING' || s === 'MAYBE';
+  // Contact details are asked for when anyone on the invitation is coming.
+  const anyoneAttending = isAttending || household.some(m => comes(party[m.id]?.status));
+  const choices = ['ATTENDING', 'DECLINED', ...(settings.allowMaybe ? ['MAYBE'] : [])] as Status[];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +63,13 @@ export default function RsvpForm({ code, guest, settings }: Props) {
         dietaryRestrictions: dietaryRestrictions || undefined,
         message: message || undefined,
         songRequest: (isAttending && settings.enableSongRequest && songRequest) ? songRequest : undefined,
+        ...(household.length > 0 && {
+          household: household.flatMap(m => {
+            const a = party[m.id];
+            if (!a?.status) return [];
+            return [{ guestId: m.id, status: a.status, dietaryRestrictions: comes(a.status) && a.dietaryRestrictions ? a.dietaryRestrictions : undefined }];
+          }),
+        }),
       });
       setSuccess(true);
     } catch (err) {
@@ -97,7 +119,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       <div>
         <label className={labelClass}>Will you attend?</label>
         <div className="flex gap-3 flex-wrap">
-          {(['ATTENDING', 'DECLINED', ...(settings.allowMaybe ? ['MAYBE'] : [])] as Status[]).map(s => (
+          {choices.map(s => (
             <button
               key={s}
               type="button"
@@ -113,6 +135,55 @@ export default function RsvpForm({ code, guest, settings }: Props) {
           ))}
         </div>
       </div>
+
+      {/* The rest of the party: the guest can answer for their plus ones here */}
+      {household.length > 0 && (
+        <fieldset className="space-y-4">
+          <legend className={labelClass}>Also on your invitation</legend>
+          <p className="text-sm text-[var(--muted)] -mt-1">
+            You can answer for them too. Leave someone blank and they can answer with their own link.
+          </p>
+          <ul aria-label="Your party" className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            {household.map(m => {
+              const a = party[m.id];
+              return (
+                <li key={m.id} className="py-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="font-serif text-lg">{m.primaryName}</span>
+                    <div role="group" aria-label={`${m.primaryName}'s answer`} className="flex flex-wrap gap-2">
+                      {choices.map(s => (
+                        <button
+                          key={s}
+                          type="button"
+                          aria-pressed={a?.status === s}
+                          onClick={() => setPartyAnswer(m.id, { status: a?.status === s ? null : s })}
+                          className={`px-3 py-1.5 text-xs border transition-colors ${
+                            a?.status === s
+                              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                              : 'border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent)]'
+                          }`}
+                        >
+                          {s === 'ATTENDING' ? 'Attending' : s === 'DECLINED' ? 'Not attending' : 'Maybe'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {comes(a?.status ?? null) && (
+                    <input
+                      type="text"
+                      aria-label={`${m.primaryName}'s dietary restrictions`}
+                      value={a.dietaryRestrictions}
+                      onChange={e => setPartyAnswer(m.id, { dietaryRestrictions: e.target.value })}
+                      className={inputClass}
+                      placeholder="Dietary restrictions / allergies (optional)"
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      )}
 
       {/* Attendee count */}
       {isAttending && guest.allowedPartySize > 1 && (
@@ -139,7 +210,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       )}
 
       {/* Email */}
-      {isAttending && (
+      {anyoneAttending && (
         <div>
           <label className={labelClass}>Email address <span className="text-red-400">*</span></label>
           <input type="email" value={email} onChange={e => setEmail(e.target.value)} required className={inputClass} placeholder="your@email.com" />
@@ -147,7 +218,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       )}
 
       {/* Phone */}
-      {isAttending && (
+      {anyoneAttending && (
         <div>
           <label className={labelClass}>Phone number (optional)</label>
           <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className={inputClass} placeholder="+63 912 345 6789" />
@@ -158,7 +229,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       {isAttending && guest.requiresMealSelection && settings.enableMealPreference && (
         <div>
           <label className={labelClass}>Meal preference <span className="text-red-400">*</span></label>
-          <input type="text" value={mealPreference} onChange={e => setMealPreference(e.target.value)} className={inputClass} placeholder="e.g. Chicken, Fish, Vegetarian" />
+          <input type="text" aria-label="Meal preference" value={mealPreference} onChange={e => setMealPreference(e.target.value)} required className={inputClass} placeholder="e.g. Chicken, Fish, Vegetarian" />
         </div>
       )}
 

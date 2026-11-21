@@ -602,7 +602,7 @@ export default function ContentPage() {
   const editForm = (
     <div className="bg-white border-2 border-gray-900 rounded-lg p-5 space-y-4">
       {gridFields.length > 0 && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {gridFields.map(field => (
             <div key={field.key}>
               <label className={labelCls}>
@@ -649,7 +649,7 @@ export default function ContentPage() {
   );
 
   return (
-    <div className="p-8 max-w-3xl">
+    <div className="p-4 md:p-8 max-w-3xl">
       <h1 className="text-2xl font-semibold text-gray-900 mb-6">Content</h1>
 
       <div className="flex border-b border-gray-200 mb-6 overflow-x-auto whitespace-nowrap">
@@ -781,7 +781,7 @@ export default function ContentPage() {
                       <div className={`overflow-hidden transition-[max-height] duration-300 ease-out ${isOpen ? 'max-h-[600px]' : 'max-h-0'}`}>
                         <div className="px-5 pb-5 pt-4 border-t border-gray-100 space-y-4">
                           {gridFields.length > 0 && (
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               {gridFields.map(field => (
                                 <div key={field.key}>
                                   <label className={labelCls}>

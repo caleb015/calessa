@@ -31,7 +31,7 @@ export default function MessagesPage() {
   const items = activeTab === 'messages' ? messages : songs;
 
   return (
-    <div className="p-8 max-w-2xl">
+    <div className="p-4 md:p-8 max-w-2xl">
       <h1 className="text-2xl font-semibold text-gray-900 mb-6">Messages &amp; Song Requests</h1>
 
       <div className="flex border-b border-gray-200 mb-6">

@@ -154,14 +154,14 @@ export default function SeatingPage() {
     load();
   };
 
-  if (loading) return <div className="p-8 text-gray-400 text-sm">Loading...</div>;
+  if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
 
   const totalSeated = tables.reduce((sum, t) => sum + t.assignments.length, 0);
   const totalCapacity = tables.reduce((sum, t) => sum + (t.capacity ?? 0), 0);
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 md:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Seating</h1>
           <p className="text-sm text-gray-400 mt-0.5">

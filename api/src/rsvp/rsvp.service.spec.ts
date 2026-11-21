@@ -38,7 +38,8 @@ const mockSettings = {
 };
 
 const mockPrisma = {
-  guest: { findUnique: jest.fn() },
+  guest: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+  $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
   rsvp: { findMany: jest.fn(), findUnique: jest.fn(), upsert: jest.fn(), update: jest.fn(), delete: jest.fn() },
   weddingSettings: { findUnique: jest.fn() },
 };
@@ -56,6 +57,7 @@ describe('RsvpService', () => {
 
     service = module.get<RsvpService>(RsvpService);
     jest.clearAllMocks();
+    mockPrisma.guest.findMany.mockResolvedValue([]);
   });
 
   // ── getByCode ──────────────────────────────────────────────────────────────
@@ -64,7 +66,20 @@ describe('RsvpService', () => {
     it('returns limited guest data for a valid code', async () => {
       mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
       const result = await service.getByCode('TESTCODE');
-      expect(result).toEqual(mockGuest);
+      expect(result).toEqual({ ...mockGuest, household: [] });
+    });
+
+    it("lists the guest's party: their plus ones and their plus ones' plus ones", async () => {
+      mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
+      const ella = { id: 'ella', primaryName: 'Ella', rsvp: null };
+      const theo = { id: 'theo', primaryName: 'Theo', rsvp: { status: RsvpStatus.ATTENDING, dietaryRestrictions: null } };
+      mockPrisma.guest.findMany
+        .mockResolvedValueOnce([ella])
+        .mockResolvedValueOnce([theo])
+        .mockResolvedValueOnce([]);
+      const result = await service.getByCode('TESTCODE');
+      expect(result.household).toEqual([ella, theo]);
+      expect(mockPrisma.guest.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { plusOneOfId: { in: ['ella'] } } }));
     });
 
     it('throws NotFoundException for an invalid code', async () => {
@@ -82,7 +97,7 @@ describe('RsvpService', () => {
       mockPrisma.weddingSettings.findUnique.mockResolvedValue(null);
       mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
       const result = await service.getByCode('TESTCODE');
-      expect(result).toEqual(mockGuest);
+      expect(result).toEqual({ ...mockGuest, household: [] });
     });
   });
 
@@ -221,6 +236,55 @@ describe('RsvpService', () => {
       mockPrisma.weddingSettings.findUnique.mockResolvedValue({ ...mockSettings, rsvpDeadline: futureDate });
       await service.submitByCode('TESTCODE', validDto);
       expect(mockPrisma.rsvp.upsert).toHaveBeenCalled();
+    });
+
+    describe('answering for the party', () => {
+      beforeEach(() => {
+        mockPrisma.guest.findMany
+          .mockResolvedValueOnce([{ id: 'ella', primaryName: 'Ella', rsvp: null }])
+          .mockResolvedValueOnce([]);
+      });
+
+      it("saves the guest's answer and each plus one's, together", async () => {
+        const result = await service.submitByCode('TESTCODE', {
+          ...validDto,
+          household: [{ guestId: 'ella', status: RsvpStatus.ATTENDING, dietaryRestrictions: 'No nuts' }],
+        });
+        expect(result).toEqual(mockRsvp);
+        expect(mockPrisma.$transaction).toHaveBeenCalled();
+        expect(mockPrisma.rsvp.upsert).toHaveBeenCalledWith(expect.objectContaining({
+          where: { guestId: 'guest-1' },
+          create: expect.not.objectContaining({ household: expect.anything() }),
+        }));
+        expect(mockPrisma.rsvp.upsert).toHaveBeenCalledWith(expect.objectContaining({
+          where: { guestId: 'ella' },
+          create: { guestId: 'ella', status: RsvpStatus.ATTENDING, attendeeCount: 1, dietaryRestrictions: 'No nuts' },
+        }));
+      });
+
+      it('counts a declining plus one as 0 attendees', async () => {
+        await service.submitByCode('TESTCODE', { ...validDto, household: [{ guestId: 'ella', status: RsvpStatus.DECLINED }] });
+        expect(mockPrisma.rsvp.upsert).toHaveBeenCalledWith(expect.objectContaining({
+          where: { guestId: 'ella' },
+          update: expect.objectContaining({ status: RsvpStatus.DECLINED, attendeeCount: 0 }),
+        }));
+      });
+
+      it("refuses an answer for someone outside the guest's party, saving nothing", async () => {
+        await expect(service.submitByCode('TESTCODE', { ...validDto, household: [{ guestId: 'stranger', status: RsvpStatus.ATTENDING }] }))
+          .rejects.toThrow(BadRequestException);
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      });
+
+      it('refuses two answers for the same person', async () => {
+        const twice = [{ guestId: 'ella', status: RsvpStatus.ATTENDING }, { guestId: 'ella', status: RsvpStatus.DECLINED }];
+        await expect(service.submitByCode('TESTCODE', { ...validDto, household: twice })).rejects.toThrow(BadRequestException);
+      });
+
+      it('refuses "Maybe" for a plus one when Maybe is turned off', async () => {
+        await expect(service.submitByCode('TESTCODE', { ...validDto, household: [{ guestId: 'ella', status: RsvpStatus.MAYBE }] }))
+          .rejects.toThrow(BadRequestException);
+      });
     });
   });
 

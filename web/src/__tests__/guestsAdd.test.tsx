@@ -28,6 +28,16 @@ describe('parseGuestRows', () => {
       { primaryName: 'Lola Nena' },
     ]);
   });
+
+  it('reads who each guest is a plus one of, and the party name, from the last two columns', () => {
+    expect(parseGuestRows(
+      'Marco Reyes\tmarco@example.com\tFamily\t\t\tThe Reyes Family\nElla Reyes\t\tFamily\t\tMarco Reyes\nTheo, , , , Ella Reyes',
+    )).toEqual([
+      { primaryName: 'Marco Reyes', email: 'marco@example.com', group: 'Family', partyName: 'The Reyes Family' },
+      { primaryName: 'Ella Reyes', group: 'Family', plusOneOfName: 'Marco Reyes' },
+      { primaryName: 'Theo', plusOneOfName: 'Ella Reyes' },
+    ]);
+  });
 });
 
 describe('withoutBlanks', () => {

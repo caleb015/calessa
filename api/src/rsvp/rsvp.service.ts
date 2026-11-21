@@ -32,15 +32,38 @@ export class RsvpService {
       select: {
         id: true,
         primaryName: true,
+        partyName: true,
         email: true,
         phone: true,
         allowedPartySize: true,
         plusOneAllowed: true,
+        requiresMealSelection: true,
         rsvp: true,
       },
     });
     if (!guest) throw new NotFoundException('Invitation code not found');
-    return guest;
+    return { ...guest, household: await this.householdOf(guest.id) };
+  }
+
+  /**
+   * The guest's party: their plus ones, and their plus ones' plus ones, in name order. Only names and
+   * each person's own answer, so the guest can answer for them from one link.
+   */
+  private async householdOf(guestId: string) {
+    const party: { id: string; primaryName: string; rsvp: { status: RsvpStatus; dietaryRestrictions: string | null } | null }[] = [];
+    const seen = new Set([guestId]);
+    for (let frontier = [guestId]; frontier.length; ) {
+      const found = await this.prisma.guest.findMany({
+        where: { plusOneOfId: { in: frontier } },
+        select: { id: true, primaryName: true, rsvp: { select: { status: true, dietaryRestrictions: true } } },
+        orderBy: { primaryName: 'asc' },
+      });
+      const fresh = found.filter(g => !seen.has(g.id));
+      fresh.forEach(g => seen.add(g.id));
+      party.push(...fresh);
+      frontier = fresh.map(g => g.id);
+    }
+    return party;
   }
 
   async submitByCode(code: string, dto: SubmitRsvpDto, preview = false) {
@@ -88,11 +111,38 @@ export class RsvpService {
       throw new BadRequestException('A plus-one is not allowed for this invitation');
     }
 
-    return this.prisma.rsvp.upsert({
+    const { household = [], ...answer } = dto;
+    const own = this.prisma.rsvp.upsert({
       where: { guestId: guest.id },
-      update: { ...dto, updatedAt: new Date() },
-      create: { guestId: guest.id, ...dto },
+      update: { ...answer, updatedAt: new Date() },
+      create: { guestId: guest.id, ...answer },
     });
+    if (!household.length) return own;
+
+    // Answers for the guest's plus ones: each must be in this guest's party, answered at most once.
+    const party = new Set((await this.householdOf(guest.id)).map(g => g.id));
+    const answered = new Set<string>();
+    for (const h of household) {
+      if (!party.has(h.guestId) || answered.has(h.guestId)) {
+        throw new BadRequestException('Someone in this RSVP is not part of this invitation');
+      }
+      answered.add(h.guestId);
+      if (h.status === RsvpStatus.MAYBE && settings && !settings.allowMaybe) {
+        throw new BadRequestException('"Maybe" is not an accepted RSVP response');
+      }
+    }
+    const [saved] = await this.prisma.$transaction([
+      own,
+      ...household.map(({ guestId, status, dietaryRestrictions }) => {
+        const fields = { status, attendeeCount: status === RsvpStatus.DECLINED ? 0 : 1, dietaryRestrictions };
+        return this.prisma.rsvp.upsert({
+          where: { guestId },
+          update: { ...fields, updatedAt: new Date() },
+          create: { guestId, ...fields },
+        });
+      }),
+    ]);
+    return saved;
   }
 
   // ── Admin ──────────────────────────────────────────────────────────────────

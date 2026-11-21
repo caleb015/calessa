@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { adminApi } from '@/lib/adminApi';
 import { RxArrowLeft, RxCopy, RxExternalLink } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
+import { householdOf, plusOneChoices, plusOneOfChoices, type GuestLink } from '@/lib/plusOnes';
+import { partyGreeting } from '@/lib/partyGreeting';
 
 interface SeatingTable {
   id: string;
@@ -40,6 +42,7 @@ interface Rsvp {
 interface Guest {
   id: string;
   primaryName: string;
+  partyName: string | null;
   email: string | null;
   phone: string | null;
   group: string | null;
@@ -48,6 +51,9 @@ interface Guest {
   requiresMealSelection: boolean;
   invitationCode: string;
   notes: string | null;
+  plusOneOfId: string | null;
+  plusOneOf: { id: string; primaryName: string } | null;
+  plusOnes: { id: string; primaryName: string; rsvp: { status: Rsvp['status'] } | null }[];
   rsvp: Rsvp | null;
   seatingAssignment: SeatingAssignment | null;
 }
@@ -96,6 +102,12 @@ export default function GuestDetailPage() {
   const [savingRsvp, setSavingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState('');
 
+  // Everyone else on the guest list, for choosing plus ones.
+  const [allGuests, setAllGuests] = useState<GuestLink[]>([]);
+  const [plusOneName, setPlusOneName] = useState('');
+  const [savingPlusOne, setSavingPlusOne] = useState(false);
+  const [plusOneError, setPlusOneError] = useState('');
+
   const [seatTableId, setSeatTableId] = useState('');
   const [seatLabel, setSeatLabel] = useState('');
   const [seatNotes, setSeatNotes] = useState('');
@@ -108,10 +120,12 @@ export default function GuestDetailPage() {
       adminApi.getGuest(id) as Promise<Guest>,
       adminApi.getSeatingTables() as Promise<SeatingTable[]>,
       (adminApi.getSettings() as Promise<{ allowMaybe?: boolean }>).catch(() => undefined),
+      (adminApi.getGuests() as Promise<GuestLink[]>).catch(() => [] as GuestLink[]),
     ])
-      .then(([g, t, settings]) => {
+      .then(([g, t, settings, everyone]) => {
         setGuest(g);
         setTables(t);
+        setAllGuests(everyone);
         setAllowMaybe(Boolean(settings?.allowMaybe));
         setProfileForm({
           primaryName: g.primaryName,
@@ -123,6 +137,8 @@ export default function GuestDetailPage() {
           requiresMealSelection: g.requiresMealSelection,
           invitationCode: g.invitationCode,
           notes: g.notes ?? '',
+          plusOneOfId: g.plusOneOfId ?? '',
+          partyName: g.partyName ?? '',
         });
         if (g.rsvp) {
           setRsvpForm({
@@ -182,6 +198,37 @@ export default function GuestDetailPage() {
     }
   };
 
+  /** Makes another guest this guest's plus one, or (with null) one of theirs nobody's. */
+  const linkPlusOne = async (plusOneId: string, plusOneOfId: string | null) => {
+    setSavingPlusOne(true);
+    setPlusOneError('');
+    try {
+      await adminApi.updateGuest(plusOneId, { plusOneOfId });
+      load();
+    } catch (err: unknown) {
+      setPlusOneError(err instanceof Error ? err.message : 'Could not update the plus ones');
+    } finally {
+      setSavingPlusOne(false);
+    }
+  };
+
+  /** Adds someone new to the guest list as this guest's plus one (in the same group). */
+  const addNewPlusOne = async () => {
+    const name = plusOneName.trim();
+    if (!name || !guest) return;
+    setSavingPlusOne(true);
+    setPlusOneError('');
+    try {
+      await adminApi.createGuest({ primaryName: name, plusOneOfId: guest.id, ...(guest.group && { group: guest.group }) });
+      setPlusOneName('');
+      load();
+    } catch (err: unknown) {
+      setPlusOneError(err instanceof Error ? err.message : 'Could not add the plus one');
+    } finally {
+      setSavingPlusOne(false);
+    }
+  };
+
   const handleSaveSeat = async () => {
     if (!seatTableId) return;
     setSavingSeat(true);
@@ -226,11 +273,11 @@ export default function GuestDetailPage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-gray-400 text-sm">Loading...</div>;
+  if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
 
   if (notFound || !guest) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <Link href="/dashboard/guests" className="text-sm text-gray-500 hover:text-gray-900 inline-flex items-center gap-1.5 mb-6">
           <RxArrowLeft size={14} /> Back to Guests
         </Link>
@@ -240,7 +287,7 @@ export default function GuestDetailPage() {
   }
 
   return (
-    <div className="p-8 max-w-3xl">
+    <div className="p-4 md:p-8 max-w-3xl">
       <Link href="/dashboard/guests" className="text-sm text-gray-500 hover:text-gray-900 inline-flex items-center gap-1.5 mb-6">
         <RxArrowLeft size={14} /> Back to Guests
       </Link>
@@ -252,6 +299,12 @@ export default function GuestDetailPage() {
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span className="font-mono text-xs text-gray-500">{guest.invitationCode}</span>
             {guest.group && <span className="text-xs text-gray-400">· {guest.group}</span>}
+            {guest.plusOneOf && (
+              <span className="text-xs text-gray-500">
+                · Plus one of{' '}
+                <Link href={`/dashboard/guests/${guest.plusOneOf.id}`} className="underline underline-offset-2 hover:text-gray-900">{guest.plusOneOf.primaryName}</Link>
+              </span>
+            )}
             <span className={`px-2 py-0.5 rounded text-xs font-medium ${RSVP_STATUS_COLORS[guest.rsvp?.status ?? 'PENDING']}`}>
               {guest.rsvp?.status ?? 'PENDING'}
             </span>
@@ -277,7 +330,7 @@ export default function GuestDetailPage() {
         <div className={cardClass}>
           <h2 className="text-sm font-semibold text-gray-700 mb-4">Profile</h2>
           {profileError && <p className="text-xs text-red-500 mb-3">{profileError}</p>}
-          <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <div>
               <label className={labelClass}>Full name</label>
               <input className={inputClass} value={(profileForm.primaryName as string) ?? ''} onChange={e => setProfileForm(f => ({ ...f, primaryName: e.target.value }))} />
@@ -302,6 +355,35 @@ export default function GuestDetailPage() {
               <label className={labelClass}>Invitation code</label>
               <input className={`${inputClass} font-mono`} value={(profileForm.invitationCode as string) ?? ''} onChange={e => setProfileForm(f => ({ ...f, invitationCode: e.target.value }))} />
             </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Plus one of</label>
+              <SearchableSelect
+                value={(profileForm.plusOneOfId as string) ?? ''}
+                onChange={v => setProfileForm(f => ({ ...f, plusOneOfId: v }))}
+                placeholder="Nobody (not a plus one)"
+                options={[
+                  { value: '', label: 'Nobody (not a plus one)' },
+                  ...plusOneOfChoices(allGuests, guest.id).map(g => ({ value: g.id, label: g.primaryName, meta: g.group ?? undefined })),
+                ]}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="party-name" className={labelClass}>Party name</label>
+              <input
+                id="party-name"
+                className={inputClass}
+                value={(profileForm.partyName as string) ?? ''}
+                onChange={e => setProfileForm(f => ({ ...f, partyName: e.target.value }))}
+                placeholder={partyGreeting({ primaryName: guest.primaryName, household: householdOf(allGuests, guest.id) })}
+              />
+              <p className="text-xs text-gray-400 mt-1">
+                Their RSVP page says &ldquo;Hello, {partyGreeting({
+                  primaryName: guest.primaryName,
+                  partyName: profileForm.partyName as string,
+                  household: householdOf(allGuests, guest.id),
+                })}!&rdquo; Leave blank to list everyone on the invitation, or write e.g. &ldquo;The Reyes Family&rdquo;.
+              </p>
+            </div>
           </div>
           <div className="flex gap-4 mb-3 text-sm text-gray-700">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -322,6 +404,58 @@ export default function GuestDetailPage() {
           </button>
         </div>
 
+        {/* Plus ones */}
+        <div className={cardClass}>
+          <h2 className="text-sm font-semibold text-gray-700 mb-1">Plus ones</h2>
+          <p className="text-xs text-gray-400 mb-4">Guests who are coming as {guest.primaryName}&apos;s plus one. Each has their own invitation code and RSVP.</p>
+          {plusOneError && <p className="text-xs text-red-500 mb-3">{plusOneError}</p>}
+          {guest.plusOnes.length === 0 ? (
+            <p className="text-sm text-gray-400 mb-4">No plus ones yet.</p>
+          ) : (
+            <ul aria-label="Plus ones" className="divide-y divide-gray-100 border border-gray-100 rounded mb-4">
+              {guest.plusOnes.map(p => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <Link href={`/dashboard/guests/${p.id}`} className="text-gray-900 hover:underline underline-offset-2">{p.primaryName}</Link>
+                  <span className="flex items-center gap-3">
+                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${RSVP_STATUS_COLORS[p.rsvp?.status ?? 'PENDING']}`}>{p.rsvp?.status ?? 'PENDING'}</span>
+                    <button type="button" onClick={() => linkPlusOne(p.id, null)} disabled={savingPlusOne} className="text-xs text-gray-500 hover:text-red-500 disabled:opacity-50">
+                      Unlink
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={labelClass}>Add someone already on the guest list</label>
+              <SearchableSelect
+                value=""
+                onChange={v => { if (v) linkPlusOne(v, guest.id); }}
+                placeholder="Choose a guest…"
+                options={plusOneChoices(allGuests, guest.id)
+                  .map(g => ({ value: g.id, label: g.primaryName, meta: g.plusOneOf ? `Plus one of ${g.plusOneOf.primaryName}` : g.group ?? undefined }))}
+              />
+            </div>
+            <div>
+              <label htmlFor="new-plus-one" className={labelClass}>Or add someone new</label>
+              <div className="flex gap-2">
+                <input
+                  id="new-plus-one"
+                  className={inputClass}
+                  placeholder="Full name"
+                  value={plusOneName}
+                  onChange={e => setPlusOneName(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addNewPlusOne(); } }}
+                />
+                <button type="button" onClick={addNewPlusOne} disabled={savingPlusOne || !plusOneName.trim()} className={btnSecondary}>
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* RSVP */}
         <div className={cardClass}>
           <h2 className="text-sm font-semibold text-gray-700 mb-4">RSVP Details</h2>
@@ -330,7 +464,7 @@ export default function GuestDetailPage() {
           ) : (
             <>
               {rsvpError && <p className="text-xs text-red-500 mb-3">{rsvpError}</p>}
-              <div className="grid grid-cols-2 gap-3 mb-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label className={labelClass}>Status</label>
                   <select className={inputClass} value={(rsvpForm.status as string) ?? 'PENDING'} onChange={e => setRsvpForm(f => ({ ...f, status: e.target.value as Rsvp['status'] }))}>
@@ -357,15 +491,15 @@ export default function GuestDetailPage() {
                   <label className={labelClass}>Meal preference</label>
                   <input className={inputClass} value={(rsvpForm.mealPreference as string) ?? ''} onChange={e => setRsvpForm(f => ({ ...f, mealPreference: e.target.value }))} />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={labelClass}>Dietary restrictions</label>
                   <input className={inputClass} value={(rsvpForm.dietaryRestrictions as string) ?? ''} onChange={e => setRsvpForm(f => ({ ...f, dietaryRestrictions: e.target.value }))} />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={labelClass}>Song request</label>
                   <input className={inputClass} value={(rsvpForm.songRequest as string) ?? ''} onChange={e => setRsvpForm(f => ({ ...f, songRequest: e.target.value }))} />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={labelClass}>Message</label>
                   <textarea className={`${inputClass} resize-none`} rows={2} value={(rsvpForm.message as string) ?? ''} onChange={e => setRsvpForm(f => ({ ...f, message: e.target.value }))} />
                 </div>
@@ -384,7 +518,7 @@ export default function GuestDetailPage() {
         <div className={cardClass}>
           <h2 className="text-sm font-semibold text-gray-700 mb-4">Seating Assignment</h2>
           {seatError && <p className="text-xs text-red-500 mb-3">{seatError}</p>}
-          <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <div>
               <label className={labelClass}>Table</label>
               <SearchableSelect
@@ -402,7 +536,7 @@ export default function GuestDetailPage() {
               <label className={labelClass}>Seat label</label>
               <input className={inputClass} placeholder="e.g. Seat 3" value={seatLabel} onChange={e => setSeatLabel(e.target.value)} />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className={labelClass}>Notes</label>
               <input className={inputClass} value={seatNotes} onChange={e => setSeatNotes(e.target.value)} />
             </div>

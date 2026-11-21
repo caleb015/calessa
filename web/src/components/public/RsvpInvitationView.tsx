@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import RsvpForm from './RsvpForm';
+import { partyGreeting } from '@/lib/partyGreeting';
 import WeddingAtAGlance from './WeddingAtAGlance';
 import type { WeddingDetails } from '@/lib/weddingDetails';
 import type { RsvpGuest, WeddingSettings } from '@/types/api';
@@ -60,7 +61,7 @@ export default function RsvpInvitationView({ code, guest, settings, onReset, det
     <div className="max-w-xl mx-auto px-4 py-16">
       <div className="text-center mb-10">
         <p className="text-xs uppercase tracking-[0.3em] text-[var(--muted)] mb-3">Your Invitation</p>
-        <h1 className="font-serif text-4xl">Hello, {guest.primaryName}!</h1>
+        <h1 className="font-serif text-4xl text-balance">Hello, {partyGreeting(guest)}!</h1>
         {guest.rsvp && (
           <p className="mt-3 text-sm text-[var(--muted)]">
             You have already submitted an RSVP. You may update it below.

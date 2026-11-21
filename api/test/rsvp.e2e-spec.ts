@@ -83,12 +83,24 @@ describe('RSVP (e2e)', () => {
 
       expect(res.body.primaryName).toBe('E2E RSVP Guest');
       expect(res.body.allowedPartySize).toBe(2);
+      // Tells the form whether to ask for a meal choice.
+      expect(res.body.requiresMealSelection).toBe(false);
       // Own contact details are returned to prefill the form; admin-only fields are not.
       expect(res.body).toHaveProperty('email');
       expect(res.body).toHaveProperty('phone');
       expect(res.body).not.toHaveProperty('notes');
       expect(res.body).not.toHaveProperty('group');
       expect(res.body).not.toHaveProperty('invitationCode');
+    });
+
+    it('says when the guest must choose a meal', async () => {
+      await prisma.guest.update({ where: { id: guestId }, data: { requiresMealSelection: true } });
+      try {
+        const res = await request(app.getHttpServer()).get(`/public/rsvp/${TEST_CODE}`).expect(200);
+        expect(res.body.requiresMealSelection).toBe(true);
+      } finally {
+        await prisma.guest.update({ where: { id: guestId }, data: { requiresMealSelection: false } });
+      }
     });
 
     it('returns 404 for an invalid code', () => {
@@ -223,6 +235,99 @@ describe('RSVP (e2e)', () => {
         .send({ status: 'MAYBE', attendeeCount: 1, email: 'juan@example.com' })
         .expect(201);
       expect(res.body.status).toBe('MAYBE');
+    });
+  });
+
+  // ── Household: answering for plus ones from the main guest's link ────────
+
+  describe('Household RSVP', () => {
+    const CODES = { host: 'HOUSEE2E1', ella: 'HOUSEE2E2', theo: 'HOUSEE2E3', other: 'HOUSEE2E4' };
+    const ids: Record<keyof typeof CODES, string> = { host: '', ella: '', theo: '', other: '' };
+    const clean = async () => {
+      await prisma.rsvp.deleteMany({ where: { guest: { invitationCode: { startsWith: 'HOUSEE2E' } } } });
+      await prisma.guest.deleteMany({ where: { invitationCode: { startsWith: 'HOUSEE2E' } } });
+    };
+
+    beforeAll(async () => {
+      await clean();
+      // Marco's plus one is Ella; Ella's plus one is Theo. Oscar is someone else's guest.
+      ids.host = (await prisma.guest.create({ data: { primaryName: 'E2E Marco', invitationCode: CODES.host } })).id;
+      ids.ella = (await prisma.guest.create({ data: { primaryName: 'E2E Ella', invitationCode: CODES.ella, plusOneOfId: ids.host } })).id;
+      ids.theo = (await prisma.guest.create({ data: { primaryName: 'E2E Theo', invitationCode: CODES.theo, plusOneOfId: ids.ella } })).id;
+      ids.other = (await prisma.guest.create({ data: { primaryName: 'E2E Oscar', invitationCode: CODES.other } })).id;
+    });
+    afterAll(clean);
+
+    it("lists the guest's whole party, with only names and their own answers", async () => {
+      await prisma.rsvp.create({ data: { guestId: ids.theo, status: 'DECLINED', attendeeCount: 0, email: 'theo@example.com', message: 'private' } });
+      const res = await request(app.getHttpServer()).get(`/public/rsvp/${CODES.host}`).expect(200);
+      expect(res.body.household).toEqual([
+        { id: ids.ella, primaryName: 'E2E Ella', rsvp: null },
+        { id: ids.theo, primaryName: 'E2E Theo', rsvp: { status: 'DECLINED', dietaryRestrictions: null } },
+      ]);
+      // A plus one's link shows only their own plus ones.
+      const ella = await request(app.getHttpServer()).get(`/public/rsvp/${CODES.ella}`).expect(200);
+      expect(ella.body.household.map((g: { primaryName: string }) => g.primaryName)).toEqual(['E2E Theo']);
+      const oscar = await request(app.getHttpServer()).get(`/public/rsvp/${CODES.other}`).expect(200);
+      expect(oscar.body.household).toEqual([]);
+    });
+
+    it('saves answers for the whole party at once, leaving out anyone not answered', async () => {
+      await request(app.getHttpServer())
+        .post(`/public/rsvp/${CODES.host}`)
+        .send({
+          status: 'ATTENDING', attendeeCount: 1, email: 'marco@example.com',
+          household: [{ guestId: ids.ella, status: 'ATTENDING', dietaryRestrictions: 'Vegetarian' }],
+        })
+        .expect(201);
+      const ella = await prisma.rsvp.findUnique({ where: { guestId: ids.ella } });
+      expect(ella).toMatchObject({ status: 'ATTENDING', attendeeCount: 1, dietaryRestrictions: 'Vegetarian' });
+      const theo = await prisma.rsvp.findUnique({ where: { guestId: ids.theo } });
+      expect(theo).toMatchObject({ status: 'DECLINED', email: 'theo@example.com', message: 'private' }); // untouched
+    });
+
+    it("updates a plus one's earlier answer, keeping the rest of it", async () => {
+      await request(app.getHttpServer())
+        .post(`/public/rsvp/${CODES.host}`)
+        .send({ status: 'DECLINED', attendeeCount: 0, email: 'marco@example.com', household: [{ guestId: ids.theo, status: 'ATTENDING' }] })
+        .expect(201);
+      const theo = await prisma.rsvp.findUnique({ where: { guestId: ids.theo } });
+      expect(theo).toMatchObject({ status: 'ATTENDING', attendeeCount: 1, email: 'theo@example.com', message: 'private' });
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ status: 'DECLINED' });
+    });
+
+    it("refuses answers for someone outside the guest's party, and saves nothing", async () => {
+      const before = await prisma.rsvp.findUnique({ where: { guestId: ids.host } });
+      for (const guestId of [ids.other, ids.host]) {
+        await request(app.getHttpServer())
+          .post(`/public/rsvp/${CODES.ella}`)
+          .send({ status: 'ATTENDING', attendeeCount: 1, email: 'ella@example.com', household: [{ guestId, status: 'ATTENDING' }] })
+          .expect(400);
+      }
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.other } })).toBeNull();
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toEqual(before);
+    });
+
+    it('gives the RSVP page the party name set in the dashboard, and clears it when blanked', async () => {
+      const setPartyName = (partyName: unknown) =>
+        request(app.getHttpServer()).patch(`/admin/guests/${ids.host}`).set('Authorization', token).send({ partyName }).expect(200);
+      const greeting = async () => (await request(app.getHttpServer()).get(`/public/rsvp/${CODES.host}`).expect(200)).body.partyName;
+
+      expect(await greeting()).toBeNull();
+      await setPartyName('The Reyes Family');
+      expect(await greeting()).toBe('The Reyes Family');
+      await setPartyName('   ');
+      expect(await greeting()).toBeNull();
+      await request(app.getHttpServer()).patch(`/admin/guests/${ids.host}`).set('Authorization', token).send({ partyName: 'x'.repeat(121) }).expect(400);
+    });
+
+    it('refuses a bad answer', async () => {
+      for (const household of [[{ guestId: ids.ella, status: 'PENDING' }], [{ guestId: 'not-a-uuid', status: 'ATTENDING' }], [{ status: 'ATTENDING' }]]) {
+        await request(app.getHttpServer())
+          .post(`/public/rsvp/${CODES.host}`)
+          .send({ status: 'ATTENDING', attendeeCount: 1, email: 'marco@example.com', household })
+          .expect(400);
+      }
     });
   });
 

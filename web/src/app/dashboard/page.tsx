@@ -44,8 +44,8 @@ export default function DashboardOverview() {
       .catch(() => {});
   }, []);
 
-  if (loading) return <div className="p-8 text-gray-400 text-sm">Loading...</div>;
-  if (error) return <div className="p-8 text-red-500 text-sm">{error}</div>;
+  if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
+  if (error) return <div className="p-4 md:p-8 text-red-500 text-sm">{error}</div>;
   if (!summary) return null;
 
   const statCards = [
@@ -60,13 +60,13 @@ export default function DashboardOverview() {
   ];
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold text-gray-900 mb-8">Overview</h1>
+    <div className="p-4 md:p-8">
+      <h1 className="text-2xl font-semibold text-gray-900 mb-6 md:mb-8">Overview</h1>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-10">
         {statCards.map(({ label, value, color, href }) => (
-          <div key={label} className="bg-white rounded-lg border border-gray-200 p-5">
+          <div key={label} className="bg-white rounded-lg border border-gray-200 p-4 md:p-5">
             <p className="text-xs text-gray-500 mb-1">{label}</p>
             {href ? (
               <Link href={href} className={`text-3xl font-semibold hover:underline ${color ?? 'text-gray-900'}`}>
