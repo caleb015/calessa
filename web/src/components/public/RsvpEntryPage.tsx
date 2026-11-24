@@ -117,7 +117,9 @@ export default function RsvpEntryPage({
 
       {/* Odie entry form — z-20, above the flower curtains */}
       {phase !== 'open' && (
-        <div className={`absolute inset-0 text-center z-20 pt-8 px-4 ${phase !== 'closed' ? 'pointer-events-none' : ''}`}>
+        // Fills exactly the visible screen (dvh allows for phone browser bars): Odie takes whatever height is
+        // left between the heading and the code card, so the card and its "Boop" line are never cut off.
+        <div className={`absolute inset-x-0 top-0 h-screen h-[100dvh] flex flex-col text-center z-20 pt-8 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${phase !== 'closed' ? 'pointer-events-none' : ''}`}>
 
           {/* Couple names + tagline at top */}
           <div className={`mb-4 transition-opacity duration-300 ${phase === 'opening' ? 'opacity-0' : ''}`}>
@@ -137,9 +139,10 @@ export default function RsvpEntryPage({
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
-            {/* Bob wrapper — hover-triggered when closed, always on when happy */}
-            <div className={`relative group ${
+          <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+            {/* Bob wrapper — hover-triggered when closed, always on when happy. It takes the leftover
+                height, and Odie is the largest square that fits in it (100cqmin). */}
+            <div className={`relative group flex-1 min-h-36 [container-type:size] flex items-center justify-center ${
               phase === 'happy'
                 ? 'animate-[mascotBob_1.2s_ease-in-out_infinite]'
                 : phase === 'closed'
@@ -148,7 +151,7 @@ export default function RsvpEntryPage({
             }`}>
 
               <div
-                className={`relative mx-auto w-full aspect-square transition-all duration-500 drop-shadow-xl ${
+                className={`relative w-[100cqmin] aspect-square transition-all duration-500 drop-shadow-xl ${
                   phase === 'opening' ? 'scale-110 -translate-y-6 opacity-0' : ''
                 }`}
               >
@@ -164,14 +167,14 @@ export default function RsvpEntryPage({
                   <button
                     type="submit"
                     aria-label="Boop Odie's nose to open your invitation"
-                    className="absolute left-[52%] top-[59%] -translate-x-1/2 -translate-y-1/2 w-20 h-16 hover:w-24 hover:h-34 rounded-full cursor-pointer transition-all duration-150 "
+                    className="absolute left-[52%] top-[59%] -translate-x-1/2 -translate-y-1/2 w-[19%] h-[15%] hover:w-[23%] hover:h-[33%] rounded-full cursor-pointer transition-all duration-150"
                   />
                 )}
               </div>
             </div>
 
             {/* Input + instruction — solid background so flowers don't bleed through */}
-            <div className={`mt-4 transition-opacity duration-300 ${phase === 'opening' ? 'opacity-0' : ''} bg-[var(--background)] rounded-xl px-4 py-4 shadow-md`}>
+            <div className={`shrink-0 mt-4 transition-opacity duration-300 ${phase === 'opening' ? 'opacity-0' : ''} bg-[var(--background)] rounded-xl px-4 py-4 shadow-md`}>
               <p className="text-xl text-[var(--muted)] [font-family:var(--font-accent)] mb-3">{subtext}</p>
               <input
                 type="text"
