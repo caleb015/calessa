@@ -80,7 +80,7 @@ describe('Guest list', () => {
   it('says whose plus one a guest is when that guest is filtered out', async () => {
     render(<GuestsPage />);
     await screen.findByText('Eve');
-    await userEvent.type(screen.getByPlaceholderText('Search name or code…'), 'Ben');
+    await userEvent.type(screen.getByPlaceholderText('Search name, party or code…'), 'Ben');
     expect(await screen.findByText('Plus one of Ana')).toBeInTheDocument();
     expect(screen.getAllByRole('row')[1]).not.toHaveAttribute('data-plus-one');
   });

@@ -4,11 +4,14 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '@/lib/adminApi';
 import { RxTrash, RxPlus, RxPerson } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
+import { partyLabel } from '@/lib/plusOnes';
 
 interface Guest {
   id: string;
   primaryName: string;
   invitationCode: string;
+  partyName?: string | null;
+  plusOneOf?: { id: string; primaryName: string } | null;
   rsvp: { status: string; attendeeCount: number } | null;
 }
 
@@ -16,7 +19,7 @@ interface Assignment {
   id: string;
   guestId: string;
   seatLabel: string | null;
-  guest: { id: string; primaryName: string };
+  guest: { id: string; primaryName: string; partyName?: string | null; plusOneOf?: { id: string; primaryName: string } | null };
 }
 
 interface Table {
@@ -331,6 +334,7 @@ export default function SeatingPage() {
                   <div className="flex items-center gap-2">
                     <RxPerson size={12} className="text-gray-400" />
                     <span className="text-sm text-gray-700">{a.guest.primaryName}</span>
+                    {partyLabel(a.guest) && <span className="text-xs text-gray-400">· {partyLabel(a.guest)}</span>}
                     {a.seatLabel && <span className="text-xs text-gray-400">· {a.seatLabel}</span>}
                   </div>
                   <button onClick={() => handleUnassign(a.id)} className="text-gray-300 hover:text-red-400 transition-colors text-xs ml-2">✕</button>
@@ -351,7 +355,7 @@ export default function SeatingPage() {
                     .map(g => ({
                       value: g.id,
                       label: g.primaryName,
-                      meta: g.rsvp?.status === 'ATTENDING' ? `${g.rsvp.attendeeCount} attending` : 'No RSVP',
+                      meta: [partyLabel(g), g.rsvp?.status === 'ATTENDING' ? `${g.rsvp.attendeeCount} attending` : 'No RSVP'].filter(Boolean).join(' · '),
                     }))
                   }
                 />
@@ -393,9 +397,9 @@ export default function SeatingPage() {
               <div key={guest.id} className="px-5 py-3 flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-900">{guest.primaryName}</p>
-                  {guest.rsvp && (
+                  {(guest.rsvp || partyLabel(guest)) && (
                     <p className="text-xs text-gray-400 mt-0.5">
-                      {guest.rsvp.status} · {guest.rsvp.attendeeCount} attending
+                      {[partyLabel(guest), guest.rsvp && `${guest.rsvp.status} · ${guest.rsvp.attendeeCount} attending`].filter(Boolean).join(' · ')}
                     </p>
                   )}
                 </div>

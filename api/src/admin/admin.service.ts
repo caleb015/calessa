@@ -81,13 +81,14 @@ export class AdminService {
   async exportRsvpsCsv(): Promise<string> {
     const rsvps = await this.prisma.rsvp.findMany({
       orderBy: { submittedAt: 'desc' },
-      include: { guest: true },
+      include: { guest: { include: { plusOneOf: { select: { primaryName: true } } } } },
     });
 
     const headers = [
       'Guest Name', 'Email', 'Phone', 'Status',
       'Attendee Count', 'Plus One Name', 'Meal Preference',
       'Dietary Restrictions', 'Message', 'Song Request', 'Submitted At',
+      'Plus One Of', 'Party Name',
     ];
 
     const rows = rsvps.map(r => [
@@ -102,6 +103,8 @@ export class AdminService {
       r.message ?? '',
       r.songRequest ?? '',
       r.submittedAt.toISOString(),
+      r.guest.plusOneOf?.primaryName ?? '',
+      r.guest.partyName ?? '',
     ]);
 
     return [headers, ...rows]

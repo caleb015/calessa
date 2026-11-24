@@ -79,3 +79,20 @@ export function householdOf<T extends GuestLink>(guests: T[], hostId: string): T
   }
   return out;
 }
+
+/** A short note on a guest's party for lists: their party name, or whose plus one they are. */
+export function partyLabel(g: { partyName?: string | null; plusOneOf?: { primaryName: string } | null }): string {
+  return g.partyName?.trim() || (g.plusOneOf ? `Plus one of ${g.plusOneOf.primaryName}` : '');
+}
+
+/** The party names that apply to a guest: their own, and those of everyone they're (further along) a plus one of. */
+export function partyNamesOf<T extends GuestLink & { partyName?: string | null }>(guests: T[], guestId: string): string[] {
+  const byId = new Map(guests.map(g => [g.id, g]));
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (let at = byId.get(guestId); at && !seen.has(at.id); at = at.plusOneOfId ? byId.get(at.plusOneOfId) : undefined) {
+    seen.add(at.id);
+    if (at.partyName?.trim()) names.push(at.partyName.trim());
+  }
+  return names;
+}

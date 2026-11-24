@@ -6,7 +6,7 @@ import { adminApi } from '@/lib/adminApi';
 import { parseGuestRows, withoutBlanks } from '@/lib/guestImport';
 import { RxCopy, RxPencil1, RxTrash, RxPlus, RxMagnifyingGlass, RxEnvelopeClosed } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
-import { plusOneOfChoices, withPlusOnesNested } from '@/lib/plusOnes';
+import { partyNamesOf, plusOneOfChoices, withPlusOnesNested } from '@/lib/plusOnes';
 
 interface BulkResult {
   created: number;
@@ -25,6 +25,7 @@ interface Guest {
   invitationCode: string;
   rsvp: { status: string } | null;
   plusOneOfId?: string | null;
+  partyName?: string | null;
   plusOneOf?: { id: string; primaryName: string } | null;
   plusOnes?: { id: string; primaryName: string }[];
 }
@@ -47,7 +48,7 @@ export default function GuestsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Guest>>({});
   const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState({ primaryName: '', email: '', group: '', allowedPartySize: 1, plusOneAllowed: false, requiresMealSelection: false, plusOneOfId: '' });
+  const [addForm, setAddForm] = useState({ primaryName: '', email: '', group: '', allowedPartySize: 1, plusOneAllowed: false, requiresMealSelection: false, plusOneOfId: '', partyName: '' });
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
@@ -72,7 +73,8 @@ export default function GuestsPage() {
   const groups = Array.from(new Set(guests.map(g => g.group).filter(Boolean))) as string[];
 
   const filtered = guests.filter(g => {
-    const matchSearch = !search || g.primaryName.toLowerCase().includes(search.toLowerCase()) || g.invitationCode.toLowerCase().includes(search.toLowerCase());
+    const q = search.toLowerCase();
+    const matchSearch = !search || [g.primaryName, g.invitationCode, ...partyNamesOf(guests, g.id)].some(v => v.toLowerCase().includes(q));
     const matchGroup = !filterGroup || g.group === filterGroup;
     const matchStatus = !filterStatus || (g.rsvp?.status ?? 'PENDING') === filterStatus;
     return matchSearch && matchGroup && matchStatus;
@@ -123,7 +125,7 @@ export default function GuestsPage() {
     try {
       await adminApi.createGuest(withoutBlanks(addForm));
       setShowAdd(false);
-      setAddForm({ primaryName: '', email: '', group: '', allowedPartySize: 1, plusOneAllowed: false, requiresMealSelection: false, plusOneOfId: '' });
+      setAddForm({ primaryName: '', email: '', group: '', allowedPartySize: 1, plusOneAllowed: false, requiresMealSelection: false, plusOneOfId: '', partyName: '' });
       load();
     } catch (err) {
       setAddError((err as Error).message || 'Could not add the guest.');
@@ -222,6 +224,7 @@ export default function GuestsPage() {
             <input className={inputClass} placeholder="Email" type="email" value={addForm.email} onChange={e => setAddForm(f => ({ ...f, email: e.target.value }))} />
             <input className={inputClass} placeholder="Group (Family, Friends…)" value={addForm.group} onChange={e => setAddForm(f => ({ ...f, group: e.target.value }))} />
             <input className={inputClass} placeholder="Party size" type="number" min={1} value={addForm.allowedPartySize} onChange={e => setAddForm(f => ({ ...f, allowedPartySize: +e.target.value }))} />
+            <input className={inputClass} placeholder="Party name (e.g. The Reyes Family)" aria-label="Party name" value={addForm.partyName} onChange={e => setAddForm(f => ({ ...f, partyName: e.target.value }))} />
             <SearchableSelect
               value={addForm.plusOneOfId}
               onChange={v => setAddForm(f => ({ ...f, plusOneOfId: v }))}
@@ -258,7 +261,7 @@ export default function GuestsPage() {
       <div className="flex flex-wrap gap-3 mb-4">
         <div className="relative w-full sm:w-auto">
           <RxMagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
-          <input className={`${inputClass} pl-7 w-full`} placeholder="Search name or code…" value={search} onChange={e => setSearch(e.target.value)} />
+          <input className={`${inputClass} pl-7 w-full`} placeholder="Search name, party or code…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className={inputClass} value={filterGroup} onChange={e => setFilterGroup(e.target.value)}>
           <option value="">All groups</option>
@@ -325,6 +328,9 @@ export default function GuestsPage() {
                         >
                           {guest.primaryName}
                         </Link>
+                        {guest.partyName && (
+                          <span className="block text-xs font-normal text-gray-500 mt-0.5">{guest.partyName}</span>
+                        )}
                         {guest.plusOneOf && !nested && (
                           <span className="block text-xs font-normal text-gray-400 mt-0.5">Plus one of {guest.plusOneOf.primaryName}</span>
                         )}

@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubmitRsvpDto } from './dto/submit-rsvp.dto';
 import { AdminUpdateRsvpDto } from './dto/admin-update-rsvp.dto';
 import { RsvpStatus } from '@prisma/client';
+import { findHousehold } from '../guests/party';
 
 const SINGLETON_SETTINGS_ID = 'singleton';
 
@@ -45,25 +46,9 @@ export class RsvpService {
     return { ...guest, household: await this.householdOf(guest.id) };
   }
 
-  /**
-   * The guest's party: their plus ones, and their plus ones' plus ones, in name order. Only names and
-   * each person's own answer, so the guest can answer for them from one link.
-   */
-  private async householdOf(guestId: string) {
-    const party: { id: string; primaryName: string; rsvp: { status: RsvpStatus; dietaryRestrictions: string | null } | null }[] = [];
-    const seen = new Set([guestId]);
-    for (let frontier = [guestId]; frontier.length; ) {
-      const found = await this.prisma.guest.findMany({
-        where: { plusOneOfId: { in: frontier } },
-        select: { id: true, primaryName: true, rsvp: { select: { status: true, dietaryRestrictions: true } } },
-        orderBy: { primaryName: 'asc' },
-      });
-      const fresh = found.filter(g => !seen.has(g.id));
-      fresh.forEach(g => seen.add(g.id));
-      party.push(...fresh);
-      frontier = fresh.map(g => g.id);
-    }
-    return party;
+  /** The guest's party, whom they can answer for from their link. */
+  private householdOf(guestId: string) {
+    return findHousehold(this.prisma, guestId);
   }
 
   async submitByCode(code: string, dto: SubmitRsvpDto, preview = false) {
@@ -150,7 +135,7 @@ export class RsvpService {
   findAll() {
     return this.prisma.rsvp.findMany({
       orderBy: { submittedAt: 'desc' },
-      include: { guest: true },
+      include: { guest: { include: { plusOneOf: { select: { id: true, primaryName: true } } } } },
     });
   }
 

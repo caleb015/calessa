@@ -111,6 +111,10 @@ export default function InviteEmailEditor() {
               ))}{' '}
               anywhere. A blank line in the message starts a new paragraph.
             </p>
+            <p className="text-xs text-gray-500 mt-1">
+              The guest&apos;s name greets their whole party, like their RSVP page: their party name if one is set, or else
+              everyone on their invitation (&ldquo;Marco Reyes &amp; Ella Reyes&rdquo;).
+            </p>
           </div>
           {TEXT_FIELDS.map(({ key, label, multiline }) => (
             <div key={key}>

@@ -9,6 +9,7 @@ import { CreateGuestDto } from './dto/create-guest.dto';
 import { UpdateGuestDto } from './dto/update-guest.dto';
 import { BulkCreateGuestsDto } from './dto/bulk-create-guests.dto';
 import { BulkGuestRowDto } from './dto/bulk-guest-row.dto';
+import { findHousehold, partyGreeting } from './party';
 
 /** Names match ignoring case and extra spaces. */
 const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -139,7 +140,8 @@ export class GuestsService {
 
     await this.emailService.sendInvitation({
       to: guest.email,
-      guestName: guest.primaryName,
+      // One invitation for the whole party, greeted like their RSVP page.
+      guestName: partyGreeting(guest, await findHousehold(this.prisma, guest.id)),
       rsvpLink,
       weddingDate: settings?.weddingDate,
       coupleNameA: settings?.coupleNameA,

@@ -299,6 +299,7 @@ export default function GuestDetailPage() {
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span className="font-mono text-xs text-gray-500">{guest.invitationCode}</span>
             {guest.group && <span className="text-xs text-gray-400">· {guest.group}</span>}
+            {guest.partyName && <span className="text-xs text-gray-500">· {guest.partyName}</span>}
             {guest.plusOneOf && (
               <span className="text-xs text-gray-500">
                 · Plus one of{' '}

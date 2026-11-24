@@ -162,5 +162,23 @@ describe('Admin (e2e)', () => {
       expect(res.text).toContain('jane@example.com');
       expect(res.text).toContain('ATTENDING');
     });
+
+    it("gives each RSVP's party: whose plus one they are, and their party name", async () => {
+      const host = await prisma.guest.create({ data: { primaryName: 'CSV RSVP Host', invitationCode: 'ADMINE2E4', partyName: 'The Host Family' } });
+      const plus = await prisma.guest.create({ data: { primaryName: 'CSV RSVP Plus', invitationCode: 'ADMINE2E5', plusOneOfId: host.id } });
+      await prisma.rsvp.createMany({ data: [
+        { guestId: host.id, status: 'ATTENDING', attendeeCount: 1 },
+        { guestId: plus.id, status: 'DECLINED', attendeeCount: 0 },
+      ] });
+      try {
+        const res = await request(app.getHttpServer()).get('/admin/export/rsvps.csv').set('Authorization', token).expect(200);
+        expect(res.text.split('\n')[0]).toMatch(/"Plus One Of","Party Name"$/);
+        const line = (name: string) => res.text.split('\n').find(l => l.startsWith(`"${name}"`))!;
+        expect(line('CSV RSVP Host')).toMatch(/,"","The Host Family"$/);
+        expect(line('CSV RSVP Plus')).toMatch(/,"CSV RSVP Host",""$/);
+      } finally {
+        await prisma.guest.deleteMany({ where: { invitationCode: { in: ['ADMINE2E4', 'ADMINE2E5'] } } });
+      }
+    });
   });
 });

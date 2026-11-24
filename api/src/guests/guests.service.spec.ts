@@ -193,6 +193,7 @@ describe('GuestsService', () => {
   describe('sendInvitation', () => {
     it('emails the guest their RSVP link with wedding details', async () => {
       mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
+      mockPrisma.guest.findMany.mockResolvedValue([]); // no plus ones
       mockConfig.get.mockReturnValue('https://raissaandcaleb.com');
       const weddingDate = new Date('2027-02-12T07:00:00.000Z');
       const settings = { weddingDate, coupleNameA: 'Caleb', coupleNameB: 'Raissa', inviteButtonText: 'Reply here' };
@@ -213,6 +214,25 @@ describe('GuestsService', () => {
       );
     });
 
+    it("greets the guest's whole party: their party name, or everyone on the invitation", async () => {
+      mockConfig.get.mockReturnValue('https://raissaandcaleb.com');
+      mockPrisma.weddingSettings.findUnique.mockResolvedValue(null);
+      const greeting = async (guest: object, ...levels: { id: string; primaryName: string }[][]) => {
+        mockPrisma.guest.findUnique.mockResolvedValue({ ...mockGuest, ...guest });
+        mockPrisma.guest.findMany.mockReset();
+        for (const level of [...levels, []]) mockPrisma.guest.findMany.mockResolvedValueOnce(level.map(g => ({ ...g, rsvp: null })));
+        mockEmail.sendInvitation.mockClear();
+        await service.sendInvitation('guest-1');
+        return (mockEmail.sendInvitation.mock.calls[0][0] as { guestName: string }).guestName;
+      };
+
+      expect(await greeting({ primaryName: 'Marco Reyes' }, [{ id: 'ella', primaryName: 'Ella Reyes' }], [{ id: 'theo', primaryName: 'Theo Reyes' }]))
+        .toBe('Marco Reyes, Ella Reyes & Theo Reyes');
+      expect(await greeting({ primaryName: 'Marco Reyes', partyName: 'The Reyes Family' }, [{ id: 'ella', primaryName: 'Ella Reyes' }]))
+        .toBe('The Reyes Family');
+      expect(await greeting({ primaryName: 'Ana Lim', partyName: '  ' })).toBe('Ana Lim');
+    });
+
     it('rejects guests without an email and sends nothing', async () => {
       mockPrisma.guest.findUnique.mockResolvedValue({ ...mockGuest, email: null });
       await expect(service.sendInvitation('guest-1')).rejects.toThrow(BadRequestException);
@@ -221,6 +241,7 @@ describe('GuestsService', () => {
 
     it('propagates email provider failures instead of reporting success', async () => {
       mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
+      mockPrisma.guest.findMany.mockResolvedValue([]);
       mockPrisma.weddingSettings.findUnique.mockResolvedValue(null);
       mockEmail.sendInvitation.mockRejectedValueOnce(new Error('provider down'));
       await expect(service.sendInvitation('guest-1')).rejects.toThrow('provider down');

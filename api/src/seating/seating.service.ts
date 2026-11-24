@@ -2,6 +2,9 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSeatingTableDto, UpdateSeatingTableDto, CreateSeatingAssignmentDto, UpdateSeatingAssignmentDto } from './dto/seating.dto';
 
+/** Who a guest is a plus one of, so parties can be seated together. */
+const PARTY_LINK = { select: { id: true, primaryName: true } } as const;
+
 @Injectable()
 export class SeatingService {
   constructor(private readonly prisma: PrismaService) {}
@@ -11,14 +14,14 @@ export class SeatingService {
   findAllTables() {
     return this.prisma.seatingTable.findMany({
       orderBy: [{ tableNumber: { sort: 'asc', nulls: 'last' } }, { name: 'asc' }],
-      include: { assignments: { include: { guest: true } } },
+      include: { assignments: { include: { guest: { include: { plusOneOf: PARTY_LINK } } } } },
     });
   }
 
   async findOneTable(id: string) {
     const table = await this.prisma.seatingTable.findUnique({
       where: { id },
-      include: { assignments: { include: { guest: true } } },
+      include: { assignments: { include: { guest: { include: { plusOneOf: PARTY_LINK } } } } },
     });
     if (!table) throw new NotFoundException(`Table ${id} not found`);
     return table;
@@ -118,7 +121,7 @@ export class SeatingService {
     return this.prisma.guest.findMany({
       where: { seatingAssignment: null },
       orderBy: { primaryName: 'asc' },
-      include: { rsvp: true },
+      include: { rsvp: true, plusOneOf: PARTY_LINK },
     });
   }
 }

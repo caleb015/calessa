@@ -348,6 +348,34 @@ describe('Guests (e2e)', () => {
     });
   });
 
+  // ── Parties shown around the dashboard ────────────────────────────────────────
+
+  describe('Parties on the RSVPs and Seating pages', () => {
+    it('says whose plus one each guest is, with the party name, wherever guests are listed', async () => {
+      const auth = (r: request.Test) => r.set('Authorization', token).expect(200).then(res => res.body);
+      const host = await prisma.guest.create({ data: { primaryName: 'E2E Test Party Host', invitationCode: 'E2EPARTY1', partyName: 'The E2E Family' } });
+      const plus = await prisma.guest.create({ data: { primaryName: 'E2E Test Party Plus', invitationCode: 'E2EPARTY2', plusOneOfId: host.id } });
+      await prisma.rsvp.create({ data: { guestId: plus.id, status: 'ATTENDING', attendeeCount: 1 } });
+      const table = await prisma.seatingTable.create({ data: { name: 'E2E Party Table', capacity: 4 } });
+      try {
+        const rsvps = await auth(request(app.getHttpServer()).get('/admin/rsvps'));
+        expect(rsvps.find((r: { guestId: string }) => r.guestId === plus.id).guest.plusOneOf).toEqual({ id: host.id, primaryName: 'E2E Test Party Host' });
+
+        const unassigned = await auth(request(app.getHttpServer()).get('/admin/seating/unassigned'));
+        const byId = (id: string) => unassigned.find((g: { id: string }) => g.id === id);
+        expect(byId(host.id)).toMatchObject({ partyName: 'The E2E Family', plusOneOf: null });
+        expect(byId(plus.id).plusOneOf).toEqual({ id: host.id, primaryName: 'E2E Test Party Host' });
+
+        await prisma.seatingAssignment.create({ data: { guestId: plus.id, tableId: table.id } });
+        const tables = await auth(request(app.getHttpServer()).get('/admin/seating/tables'));
+        const seated = tables.find((t: { id: string }) => t.id === table.id).assignments[0].guest;
+        expect(seated.plusOneOf).toEqual({ id: host.id, primaryName: 'E2E Test Party Host' });
+      } finally {
+        await prisma.seatingTable.delete({ where: { id: table.id } }).catch(() => undefined);
+      }
+    });
+  });
+
   // ── Plus ones ─────────────────────────────────────────────────────────────────
 
   describe('Plus ones', () => {

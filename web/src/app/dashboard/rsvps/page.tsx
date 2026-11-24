@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '@/lib/adminApi';
 import { RxPencil1, RxTrash } from 'react-icons/rx';
 import InviteEmailEditor from '@/components/dashboard/InviteEmailEditor';
+import { partyLabel } from '@/lib/plusOnes';
 
 interface Rsvp {
   id: string;
@@ -16,7 +17,7 @@ interface Rsvp {
   message: string | null;
   songRequest: string | null;
   submittedAt: string;
-  guest: { id: string; primaryName: string; invitationCode: string };
+  guest: { id: string; primaryName: string; invitationCode: string; partyName?: string | null; plusOneOf?: { id: string; primaryName: string } | null };
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -142,7 +143,10 @@ export default function RsvpsPage() {
                   className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
                   onClick={() => setExpanded(expanded === rsvp.id ? null : rsvp.id)}
                 >
-                  <td className="px-4 py-3 text-gray-900 font-medium">{rsvp.guest.primaryName}</td>
+                  <td className="px-4 py-3 text-gray-900 font-medium">
+                    {rsvp.guest.primaryName}
+                    {partyLabel(rsvp.guest) && <span className="block text-xs font-normal text-gray-400 mt-0.5">{partyLabel(rsvp.guest)}</span>}
+                  </td>
                   <td className="px-4 py-3">
                     {editingId === rsvp.id ? (
                       <select className={inputClass} value={(editForm.status as string) ?? rsvp.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}>
