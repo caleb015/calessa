@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { RxArrowUp } from 'react-icons/rx';
 import { publicApi } from '@/lib/api';
 import RsvpInvitationView from './RsvpInvitationView';
 import WeddingAtAGlance from './WeddingAtAGlance';
@@ -192,10 +193,16 @@ export default function RsvpEntryPage({
                 className="w-full bg-transparent border-b border-[var(--border)] text-center uppercase tracking-[0.3em] text-sm py-2 focus:outline-none focus:border-[var(--accent)] placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--muted)] transition-colors"
               />
               {error && <p className="text-red-500 text-xs mt-3">{error}</p>}
+              {/* The one way in, so it stands out: a pill with an arrow pointing up at Odie. If someone presses
+                  Enter instead, it gets an outline and a quick wiggle. */}
               <p
+                key={nudge ? 'nudged' : 'calm'}
                 data-nudge={nudge || undefined}
-                className={`text-xs mt-3 tracking-wide transition-colors duration-300 ${nudge ? 'text-[var(--accent)] font-medium' : 'text-[var(--muted)]'}`}
+                className={`mt-3 mx-auto w-fit max-w-full text-balance rounded-2xl px-3.5 py-1.5 text-[13px] min-[400px]:text-sm leading-snug font-semibold text-[var(--accent)] bg-[var(--accent)]/10 transition-shadow duration-300 ${
+                  nudge ? 'ring-2 ring-[var(--accent)] motion-safe:animate-[nudgeWiggle_0.4s_ease-in-out_2]' : ''
+                }`}
               >
+                <RxArrowUp aria-hidden size={15} strokeWidth={0.6} className="inline-block mr-1.5 align-[-2px] motion-safe:animate-[pointUp_1.4s_ease-in-out_infinite]" />
                 Boop Odie&apos;s nose to open your invitation
               </p>
             </div>

@@ -35,4 +35,15 @@ describe('RSVP entry page fits the screen', () => {
     expect(nose.className).toMatch(/\bw-\[\d+%\]/);
     expect(nose.className).toMatch(/\bh-\[\d+%\]/);
   });
+
+  it('makes the "Boop" note stand out, with an arrow pointing up at Odie that moves only when motion is allowed', () => {
+    render(<RsvpEntryPage />);
+    const note = screen.getByText("Boop Odie's nose to open your invitation");
+    expect(note.className).toContain('text-[var(--accent)]');
+    expect(note.className).toContain('bg-[var(--accent)]/10');
+    expect(note.className).toMatch(/\bfont-semibold\b/);
+    const arrow = note.querySelector('svg')!;
+    expect(arrow).toHaveAttribute('aria-hidden');
+    expect(arrow.getAttribute('class')).toContain('motion-safe:animate-[pointUp');
+  });
 });
