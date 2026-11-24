@@ -124,6 +124,16 @@ describe('RSVP (e2e)', () => {
       rsvpId = res.body.id;
     });
 
+    it('trims the email and stores blank optional answers as empty, but still needs an email', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/public/rsvp/${TEST_CODE}`)
+        .send({ status: 'ATTENDING', attendeeCount: 1, email: ' juan@example.com ', phone: '', message: '  ', songRequest: '' })
+        .expect(201);
+      expect(res.body).toMatchObject({ email: 'juan@example.com', phone: null, message: null, songRequest: null });
+      await request(app.getHttpServer()).post(`/public/rsvp/${TEST_CODE}`).send({ status: 'ATTENDING', attendeeCount: 1, email: '' }).expect(400);
+      await request(app.getHttpServer()).post(`/public/rsvp/${TEST_CODE}`).send({ status: 'ATTENDING', attendeeCount: 1 }).expect(400);
+    });
+
     it('updates an existing RSVP on resubmit (upsert)', async () => {
       const res = await request(app.getHttpServer())
         .post(`/public/rsvp/${TEST_CODE}`)
@@ -387,6 +397,17 @@ describe('RSVP (e2e)', () => {
         .expect(200);
 
       expect(res.body.status).toBe('ATTENDING');
+    });
+
+    it('saves the RSVP editor with blank fields, clearing them, and still checks a typed email', async () => {
+      // What the guest page sends when the RSVP's email and other boxes are empty.
+      const res = await request(app.getHttpServer()).patch(`/admin/rsvps/${rsvpId}`).set('Authorization', token)
+        .send({ status: 'ATTENDING', attendeeCount: 1, email: '', phone: '', plusOneName: '', mealPreference: '', dietaryRestrictions: '', message: '', songRequest: '' })
+        .expect(200);
+      expect(res.body).toMatchObject({ email: null, phone: null, plusOneName: null, mealPreference: null, message: null });
+      await request(app.getHttpServer()).patch(`/admin/rsvps/${rsvpId}`).set('Authorization', token).send({ email: 'nope' }).expect(400);
+      const ok = await request(app.getHttpServer()).patch(`/admin/rsvps/${rsvpId}`).set('Authorization', token).send({ email: ' juan@example.com ' }).expect(200);
+      expect(ok.body.email).toBe('juan@example.com');
     });
 
     it('returns 404 for unknown id', () => {

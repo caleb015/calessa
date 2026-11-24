@@ -1,25 +1,33 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import { blankToNull, trimmed } from '../../common/blank';
 
+// Optional text fields follow the same rules as adding a guest: leaving one blank is fine (it clears
+// the field), and an email is only checked when one is given.
 export class UpdateGuestDto {
+  @trimmed()
   @IsOptional()
   @IsString()
+  @IsNotEmpty({ message: 'Name cannot be blank' })
   @MaxLength(200)
   primaryName?: string;
 
+  @blankToNull()
   @IsOptional()
-  @IsEmail()
-  email?: string;
+  @IsEmail({}, { message: 'Email must be a valid email address' })
+  email?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
   @MaxLength(50)
-  phone?: string;
+  phone?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  group?: string;
+  group?: string | null;
 
   @IsOptional()
   @IsInt()
@@ -34,17 +42,20 @@ export class UpdateGuestDto {
   @IsBoolean()
   requiresMealSelection?: boolean;
 
+  @trimmed()
   @IsOptional()
   @IsString()
+  @IsNotEmpty({ message: 'Invitation code cannot be blank' })
   @MaxLength(50)
   invitationCode?: string;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  notes?: string;
+  notes?: string | null;
 
   /** The greeting name for the guest's party on their RSVP page; empty clears it. */
-  @Transform(({ value }) => (typeof value === 'string' && !value.trim() ? null : value))
+  @blankToNull()
   @IsOptional()
   @IsString()
   @MaxLength(120)

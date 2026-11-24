@@ -253,6 +253,27 @@ describe('Guests (e2e)', () => {
       expect(res.body.allowedPartySize).toBe(4);
     });
 
+    it('saves the profile form with blank optional fields, clearing them', async () => {
+      await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token)
+        .send({ email: 'kept@example.com', phone: '555', group: 'Family', notes: 'hi' }).expect(200);
+      // What the guest page sends when the email and other optional boxes are empty.
+      const res = await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token)
+        .send({ primaryName: ' E2E Renamed ', email: '', phone: '', group: '', notes: '', partyName: '', plusOneOfId: '', allowedPartySize: 2, plusOneAllowed: false, requiresMealSelection: false })
+        .expect(200);
+      expect(res.body).toMatchObject({ primaryName: 'E2E Renamed', email: null, phone: null, group: null, notes: null, partyName: null, allowedPartySize: 2 });
+    });
+
+    it('trims a typed email, and still rejects an invalid email, a blank name, or a blank code', async () => {
+      const ok = await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token)
+        .send({ email: ' new@example.com ' }).expect(200);
+      expect(ok.body.email).toBe('new@example.com');
+      const bad = await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token)
+        .send({ email: 'not-an-email' }).expect(400);
+      expect(JSON.stringify(bad.body)).toContain('Email must be a valid email address');
+      await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token).send({ primaryName: '  ' }).expect(400);
+      await request(app.getHttpServer()).patch(`/admin/guests/${createdId}`).set('Authorization', token).send({ invitationCode: '' }).expect(400);
+    });
+
     it('returns 404 for unknown id', () => {
       return request(app.getHttpServer())
         .patch('/admin/guests/nonexistent-id')

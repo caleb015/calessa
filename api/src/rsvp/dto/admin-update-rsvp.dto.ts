@@ -1,6 +1,8 @@
 import { IsEmail, IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { RsvpStatus } from '@prisma/client';
+import { blankToNull } from '../../common/blank';
 
+// Editing an RSVP from the dashboard: blank fields clear, and an email is only checked when given.
 export class AdminUpdateRsvpDto {
   @IsOptional()
   @IsEnum(RsvpStatus)
@@ -11,31 +13,38 @@ export class AdminUpdateRsvpDto {
   @Min(0)
   attendeeCount?: number;
 
+  @blankToNull()
   @IsOptional()
-  @IsEmail()
-  email?: string;
+  @IsEmail({}, { message: 'Email must be a valid email address' })
+  email?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  phone?: string;
+  phone?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  plusOneName?: string;
+  plusOneName?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  mealPreference?: string;
+  mealPreference?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  dietaryRestrictions?: string;
+  dietaryRestrictions?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  message?: string;
+  message?: string | null;
 
+  @blankToNull()
   @IsOptional()
   @IsString()
-  songRequest?: string;
+  songRequest?: string | null;
 }
