@@ -7,7 +7,7 @@
 - **NestJS**: module → controller → service → DTO, like the existing modules. Admin controllers use `@UseGuards(JwtAuthGuard)`; public ones use `PreviewGuard` and check `isPublic` in the service.
 - **Validation**: every input goes through a class-validator DTO. The global pipe rejects unknown fields.
 - **Blank form fields**: forms send `''` for empty inputs.
-  - Creating: `blankToUndefined()` in `create-guest.dto.ts` treats blank as "not provided". The website also strips blanks with `withoutBlanks()`.
+  - Creating: `blankToUndefined()` in [`api/src/common/blank.ts`](../../api/src/common/blank.ts) treats blank as "not provided", which also leaves any saved value alone on an upsert. The RSVP page's email uses it too. The website also strips blanks with `withoutBlanks()`.
   - Editing: `blankToNull()` in [`api/src/common/blank.ts`](../../api/src/common/blank.ts) trims, and turns blank into `null` so saving an empty box clears it. Use it for optional text on any update DTO. Without it, a blank email fails `@IsEmail()`.
   - Required text uses `trimmed()` plus `@IsNotEmpty()`.
 - **IDs**: `uuid()`, not cuid, to match the auth template.

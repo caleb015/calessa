@@ -78,3 +78,55 @@ describe('Answering for the whole party', () => {
     expect(submitted()).not.toHaveProperty('household');
   });
 });
+
+describe('Declining for everyone', () => {
+  const noEmail = { ...marco, email: null };
+
+  it('lets a guest with no email decline for themselves and their whole party', async () => {
+    render(<RsvpForm code="MARCO" guest={noEmail} settings={settings} />);
+    await userEvent.click(screen.getByRole('button', { name: /Regretfully Decline/i }));
+    await userEvent.click(within(answers('Ella Reyes')).getByRole('button', { name: 'Not attending' }));
+    expect(screen.queryByPlaceholderText('your@email.com')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Submit RSVP/i }));
+    expect(submitted()).toMatchObject({
+      status: 'DECLINED',
+      attendeeCount: 0,
+      household: [{ guestId: 'ella', status: 'DECLINED' }, { guestId: 'theo', status: 'DECLINED' }],
+    });
+    // No blank email is sent: the API only needs one when someone is coming.
+    expect(submitted().email).toBeUndefined();
+    expect(await screen.findByText("We'll miss you!")).toBeInTheDocument();
+  });
+
+  it('lets a guest on their own with no email decline', async () => {
+    render(<RsvpForm code="ANA" guest={{ ...noEmail, household: [] }} settings={settings} />);
+    await userEvent.click(screen.getByRole('button', { name: /Regretfully Decline/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Submit RSVP/i }));
+    expect(submitted()).toMatchObject({ status: 'DECLINED', attendeeCount: 0 });
+    expect(submitted().email).toBeUndefined();
+  });
+
+  it('still sends the email on file when declining, trimmed', async () => {
+    render(<RsvpForm code="MARCO" guest={{ ...marco, email: ' marco@example.com ' }} settings={settings} />);
+    await userEvent.click(screen.getByRole('button', { name: /Regretfully Decline/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Submit RSVP/i }));
+    expect(submitted()).toMatchObject({ status: 'DECLINED', email: 'marco@example.com' });
+  });
+
+  it('asks for the email when a plus one is answered Maybe', async () => {
+    render(<RsvpForm code="MARCO" guest={noEmail} settings={{ ...settings, allowMaybe: true }} />);
+    await userEvent.click(screen.getByRole('button', { name: /Regretfully Decline/i }));
+    expect(screen.queryByPlaceholderText('your@email.com')).not.toBeInTheDocument();
+    await userEvent.click(within(answers('Ella Reyes')).getByRole('button', { name: 'Maybe' }));
+    expect(screen.getByPlaceholderText('your@email.com')).toBeRequired();
+  });
+
+  it("shows the API's message if an RSVP is refused", async () => {
+    const { ApiError } = jest.requireActual('@/lib/api');
+    (publicApi.submitRsvp as jest.Mock).mockRejectedValue(new ApiError(400, 'Please enter a valid email address'));
+    render(<RsvpForm code="MARCO" guest={noEmail} settings={settings} />);
+    await userEvent.click(screen.getByRole('button', { name: /Regretfully Decline/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Submit RSVP/i }));
+    expect(await screen.findByText('Please enter a valid email address')).toBeInTheDocument();
+  });
+});

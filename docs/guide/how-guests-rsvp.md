@@ -32,8 +32,8 @@ If they've replied before, a line tells them they can update their answer, and t
 | **Also on your invitation** | When they have [plus ones](dashboard/plus-ones-and-parties.md). They can answer for each one, and add dietary needs. Anyone left blank can answer later with their own link. |
 | **Number of guests** | When attending, and their allowed party size is more than 1 |
 | **Plus-one name** | When attending, and "Plus-one allowed" is ticked for them |
-| **Email address** (required) | Always. It's filled in for them if you've saved their email. |
-| **Phone number** | Always, optional |
+| **Email address** (required) | When they, or anyone they answer for, is coming. It's filled in for them if you've saved their email. If nobody on the invitation is coming, the box is hidden and they can decline without an email. |
+| **Phone number** | When they, or anyone they answer for, is coming. Optional. |
 | **Meal preference** (required) | When attending, "Requires meal selection" is ticked for them, and meal preference is switched on in [Settings](dashboard/settings.md#rsvp-page) |
 | **Dietary restrictions / allergies** | When attending, optional |
 | **Message to the couple** | Always, optional. It appears in [Messages](dashboard/messages.md). |

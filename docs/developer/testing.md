@@ -10,7 +10,7 @@ Three suites. Run all three before deploying.
 | API unit | `api/src/**/*.spec.ts` | `cd api && npx jest` | Nothing else |
 | API end-to-end | `api/test/*.e2e-spec.ts` (supertest against the real app) | `cd api && npm run test:e2e` | The test database (Docker, port 5434), migrated with `npm run test:e2e:setup` |
 
-At the time of writing: 480 website tests, 248 API unit tests, and about 300 end-to-end tests.
+At the time of writing: 485 website tests, 255 API unit tests, and 308 end-to-end tests.
 
 Also run `npx tsc --noEmit` and `npx eslint <changed files>` in `web/`. In `api/`, `npx tsc --noEmit -p tsconfig.json`. The API has older Prettier lint errors that aren't yours; only fix what you touch.
 

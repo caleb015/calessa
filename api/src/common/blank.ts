@@ -10,3 +10,10 @@ export const blankToNull = () =>
 
 /** Trims a text field that must not be left blank. */
 export const trimmed = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+
+/**
+ * For an optional text field where blank means "not provided": trims it, and turns a blank answer into
+ * undefined so it is skipped by validation and leaves any saved value alone (forms send '' for empty inputs).
+ */
+export const blankToUndefined = () =>
+  Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value));

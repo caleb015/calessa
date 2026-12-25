@@ -56,7 +56,8 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       await publicApi.submitRsvp(code, {
         status,
         attendeeCount: isAttending ? attendeeCount : 0,
-        email,
+        // Optional when nobody is coming (the box is hidden then); blank means "not given".
+        email: email.trim() || undefined,
         phone: phone || undefined,
         plusOneName: (isAttending && guest.plusOneAllowed && plusOneName) ? plusOneName : undefined,
         mealPreference: (isAttending && guest.requiresMealSelection && settings.enableMealPreference && mealPreference) ? mealPreference : undefined,

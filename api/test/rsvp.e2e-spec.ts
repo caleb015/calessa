@@ -341,6 +341,56 @@ describe('RSVP (e2e)', () => {
     });
   });
 
+  describe('Declining without an email', () => {
+    const CODES = { host: 'NOMAILE2E1', plus: 'NOMAILE2E2' };
+    const ids = { host: '', plus: '' };
+    const clean = async () => {
+      await prisma.rsvp.deleteMany({ where: { guest: { invitationCode: { startsWith: 'NOMAILE2E' } } } });
+      await prisma.guest.deleteMany({ where: { invitationCode: { startsWith: 'NOMAILE2E' } } });
+    };
+    const submit = (body: object) => request(app.getHttpServer()).post(`/public/rsvp/${CODES.host}`).send(body);
+
+    beforeEach(async () => {
+      await clean();
+      // A guest with no email on file, and their plus one: what the RSVP page sends when the email box is hidden.
+      ids.host = (await prisma.guest.create({ data: { primaryName: 'E2E Nina', invitationCode: CODES.host } })).id;
+      ids.plus = (await prisma.guest.create({ data: { primaryName: 'E2E Leo', invitationCode: CODES.plus, plusOneOfId: ids.host } })).id;
+    });
+    afterAll(clean);
+
+    it('saves a decline for the guest and their plus one when neither is coming', async () => {
+      await submit({ status: 'DECLINED', attendeeCount: 0, email: '', household: [{ guestId: ids.plus, status: 'DECLINED' }] }).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ status: 'DECLINED', attendeeCount: 0, email: null });
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.plus } })).toMatchObject({ status: 'DECLINED', attendeeCount: 0 });
+    });
+
+    it('saves a decline from a guest on their own with no email', async () => {
+      await submit({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ status: 'DECLINED', email: null });
+    });
+
+    it('needs an email when a plus one is coming, and saves nothing without one', async () => {
+      const res = await submit({ status: 'DECLINED', attendeeCount: 0, email: '', household: [{ guestId: ids.plus, status: 'ATTENDING' }] }).expect(400);
+      expect((res.body as { message: string[] }).message).toEqual(['Please enter a valid email address']);
+      expect(await prisma.rsvp.count({ where: { guestId: { in: [ids.host, ids.plus] } } })).toBe(0);
+    });
+
+    it('needs an email when the guest is coming', async () => {
+      await submit({ status: 'ATTENDING', attendeeCount: 1, email: '' }).expect(400);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toBeNull();
+    });
+
+    it('refuses a badly typed email even when declining', async () => {
+      await submit({ status: 'DECLINED', attendeeCount: 0, email: 'not-an-email' }).expect(400);
+    });
+
+    it('keeps an email already saved when the guest later declines with the box blank', async () => {
+      await submit({ status: 'ATTENDING', attendeeCount: 1, email: 'nina@example.com', message: 'See you!' }).expect(201);
+      await submit({ status: 'DECLINED', attendeeCount: 0, email: '  ', household: [{ guestId: ids.plus, status: 'DECLINED' }] }).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ status: 'DECLINED', email: 'nina@example.com', message: 'See you!' });
+    });
+  });
+
   // ── GET /admin/rsvps ─────────────────────────────────────────────────────
 
   describe('GET /admin/rsvps', () => {

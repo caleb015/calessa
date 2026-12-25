@@ -1,9 +1,10 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
 
-// Trims text and treats a blank optional field as "not provided" (forms send '' for empty inputs).
-export const blankToUndefined = () =>
-  Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value));
+import { blankToUndefined } from '../../common/blank';
+
+// Re-exported so existing imports keep working; the helper lives in common/blank.ts.
+export { blankToUndefined };
 
 export class CreateGuestDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))

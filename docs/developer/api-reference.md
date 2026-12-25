@@ -34,13 +34,14 @@ Base URL: `https://api.raissaandcaleb.com` in production, `http://localhost:3001
 Content, RSVP and upload routes return **503** "The website is not currently available" while the site is hidden, unless previewing.
 
 ### `POST /public/rsvp/:code` rules
-Body: `SubmitRsvpDto` with `status`, `attendeeCount`, `email` (required, trimmed), optional `phone`, `plusOneName`, `mealPreference`, `dietaryRestrictions`, `message`, `songRequest`, and `household: [{ guestId, status, dietaryRestrictions? }]`.
+Body: `SubmitRsvpDto` with `status`, `attendeeCount`, `email` (trimmed; required only when someone is coming, see below), optional `phone`, `plusOneName`, `mealPreference`, `dietaryRestrictions`, `message`, `songRequest`, and `household: [{ guestId, status, dietaryRestrictions? }]`.
 
 | Response | When |
 |---|---|
 | 404 | The code isn't found |
 | 422 "RSVPs are currently closed" | `isRsvpEnabled` is off |
 | 422 "The RSVP deadline has passed" | It's after `rsvpDeadline` |
+| 400 "Please enter a valid email address" | The email is missing while the guest or any `household` answer is `ATTENDING` or `MAYBE` (`someoneComing()` in `submit-rsvp.dto.ts`), or an email is given that isn't valid. When everyone in the submission declines, the email may be blank or left out. A blank email counts as not given (`blankToUndefined()`), so it never clears an email already saved on the RSVP. |
 | 400 | Maybe isn't allowed; attending with fewer than 1 attendee; `attendeeCount` is over `allowedPartySize`; a plus-one name is given without `plusOneAllowed`; a household member isn't in this guest's party, or is answered twice |
 
 The guest's RSVP and the household answers are saved in one transaction. Household members get `attendeeCount` 1, or 0 when declined. Household members not included keep their current answer.
