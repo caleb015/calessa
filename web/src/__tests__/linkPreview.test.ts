@@ -10,8 +10,16 @@ jest.mock('next/font/google', () => {
 });
 jest.mock('@/lib/api', () => ({ publicApi: { getSettings: jest.fn() } }));
 const getSettings = publicApi.getSettings as jest.Mock;
+// The page address the middleware passes along; null means "not during a page request".
+let viewing: string | null = null;
+jest.mock('next/headers', () => ({
+  headers: async () => {
+    if (viewing === null) throw new Error('outside a request');
+    return new Headers({ 'x-pathname': viewing });
+  },
+}));
 
-beforeEach(() => getSettings.mockReset());
+beforeEach(() => { getSettings.mockReset(); viewing = null; delete process.env.FACEBOOK_APP_ID; });
 
 describe('Link previews (Messenger, Facebook, iMessage…)', () => {
   it('has the preview picture in the site\'s files', () => {
@@ -53,5 +61,34 @@ describe('Link previews (Messenger, Facebook, iMessage…)', () => {
     getSettings.mockRejectedValue(new Error('down'));
     const meta = await generateMetadata();
     expect(meta.openGraph).toMatchObject({ siteName: 'Caleb & Raissa', images: [expect.objectContaining({ url: LINK_PREVIEW_IMAGE })] });
+  });
+
+  it("gives each page its own address as og:url, so Facebook shows the preview for the link that was shared", async () => {
+    getSettings.mockResolvedValue({});
+    viewing = '/rsvp/ABCD1234';
+    expect((await generateMetadata()).openGraph).toMatchObject({ url: 'https://raissaandcaleb.com/rsvp/ABCD1234' });
+    viewing = '/';
+    expect((await generateMetadata()).openGraph).toMatchObject({ url: 'https://raissaandcaleb.com/' });
+    viewing = null; // outside a page request: the homepage
+    expect((await generateMetadata()).openGraph).toMatchObject({ url: 'https://raissaandcaleb.com/' });
+  });
+
+  it('keeps og:url on this site, whatever odd address is passed along', async () => {
+    getSettings.mockResolvedValue({});
+    for (const odd of ['//evil.example/x', '///evil.example', '/\\evil.example']) {
+      viewing = odd;
+      expect(new URL((await generateMetadata()).openGraph!.url as string).host).toBe('raissaandcaleb.com');
+    }
+    viewing = 'https://evil.example/'; // not a path at all: the homepage
+    expect((await generateMetadata()).openGraph).toMatchObject({ url: 'https://raissaandcaleb.com/' });
+    viewing = '/details?ref=fb';
+    expect((await generateMetadata()).openGraph).toMatchObject({ url: 'https://raissaandcaleb.com/details' });
+  });
+
+  it('names the Facebook app (fb:app_id) when the site has one, and leaves it out otherwise', async () => {
+    getSettings.mockResolvedValue({});
+    expect((await generateMetadata()).facebook).toBeUndefined();
+    process.env.FACEBOOK_APP_ID = '1234567890';
+    expect((await generateMetadata()).facebook).toEqual({ appId: '1234567890' });
   });
 });

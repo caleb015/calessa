@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { publicApi } from "@/lib/api";
-import { LINK_PREVIEW_IMAGE } from "@/lib/linkPreview";
+import { LINK_PREVIEW_IMAGE, PATHNAME_HEADER } from "@/lib/linkPreview";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
@@ -11,6 +12,23 @@ const playfair = Playfair_Display({ variable: "--font-serif", subsets: ["latin"]
 const DEFAULT_MONOGRAM = "/images/rc-monogram-floral-green.png";
 /** The site's own address, for turning the site's own image paths into full links in link previews. */
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://raissaandcaleb.com";
+
+/**
+ * The address of the page being viewed, without any ?query, for og:url. Falls back to the homepage.
+ * It is always on this site: the path is added to the site's own address, so an odd path such as
+ * "//elsewhere.com" can't point the preview at another website.
+ */
+async function pageUrl(): Promise<string> {
+  let path: string | null = null;
+  try {
+    path = (await headers()).get(PATHNAME_HEADER);
+  } catch {
+    // Not during a page request (e.g. a build step): use the homepage.
+  }
+  // Leading slashes and backslashes collapse to one "/", so the site's own address always comes first.
+  const page = path?.startsWith("/") ? "/" + path.replace(/^[/\\]+/, "").replace(/[?#].*$/, "") : "/";
+  return new URL(new URL(SITE_URL).origin + page).toString();
+}
 
 /** A small copy of an image via Next's image resizer (the monogram file itself is ~1 MB). */
 const resized = (src: string, width: 64 | 256) => `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=75`;
@@ -30,7 +48,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     icons: { icon: resized(monogram, 64), apple: resized(monogram, 256) },
-    openGraph: { type: "website", siteName: coupleNames, title, description, images: [image] },
+    openGraph: { type: "website", url: await pageUrl(), siteName: coupleNames, title, description, images: [image] },
+    // The Facebook app (the one behind "Log in with Facebook"), read when the page is served.
+    ...(process.env.FACEBOOK_APP_ID ? { facebook: { appId: process.env.FACEBOOK_APP_ID } } : {}),
     twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
