@@ -1,0 +1,20 @@
+# Overview
+
+[← Developer docs](../../README.md) · Couple's view: [Overview](../../../guide/dashboard/overview.md)
+
+**Route**: `/dashboard` · **File**: `web/src/app/dashboard/page.tsx`
+
+**Data**: `GET /admin/summary` (`AdminService.getSummary()`), plus `GET /admin/settings` for `allowMaybe`.
+
+| Number | Calculation |
+|---|---|
+| `totalGuests` | All guests |
+| `confirmed` / `declined` / `maybe` | Guests whose RSVP has that status |
+| `pending` | Guests with no RSVP or a `PENDING` one |
+| `totalHeadcount` | Sum of `attendeeCount` over `ATTENDING` RSVPs |
+| `plusOneCount` | RSVPs with a `plusOneName` |
+| `allergyCount` | RSVPs with `dietaryRestrictions` |
+| `mealCounts` | Count per exact `mealPreference` string |
+| `recentRsvps` | The latest 10 by `submittedAt` |
+
+The Maybe card only shows when `allowMaybe` is on.

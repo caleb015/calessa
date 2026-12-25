@@ -1,0 +1,24 @@
+# RSVPs
+
+[← Back to the guide](../README.md) · Dashboard → **RSVPs**
+
+Every reply guests have sent. The second tab, **Invitation Email**, is covered in [Invitation email](invitation-email.md).
+
+## Responses
+
+- **Filters** along the top: **All**, **ATTENDING**, **DECLINED**, **PENDING** (and **MAYBE**, if allowed), each with its count.
+- **The table** shows the guest (with their party underneath), status, how many people, meal and date submitted.
+- **Click a row** to see the rest: email, plus-one name, dietary restrictions, song request and message.
+
+## Changing or deleting a reply
+
+- **Pencil**: change the status, then press **Save**. To change anything else, open the guest's [profile](guest-profile.md) → **RSVP Details**.
+- **Bin**: deletes the reply, after asking. The guest stays on the list and goes back to PENDING, and they can reply again with their link.
+
+## Download
+
+**Export CSV** downloads every reply as a spreadsheet: guest name, email, phone, status, attendee count, plus-one name, meal, dietary restrictions, message, song request, submitted date, who they're a plus one of, and party name. Useful for the caterer.
+
+## Only guests who replied are here
+
+Guests who haven't replied don't appear in this list. To see who hasn't replied, use [Guests](guests.md) with the **PENDING** filter.

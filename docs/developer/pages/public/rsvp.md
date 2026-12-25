@@ -1,0 +1,38 @@
+# RSVP
+
+[← Developer docs](../../README.md) · Couple's view: [RSVP](../../../guide/site/rsvp.md), [How guests RSVP](../../../guide/how-guests-rsvp.md)
+
+## Routes
+
+| Route | File | Behaviour |
+|---|---|---|
+| `/rsvp` | `web/src/app/(public)/rsvp/page.tsx` | Renders `RsvpEntryPage` (Odie). `?code=` pre-fills the code box. |
+| `/rsvp/[code]` | `web/src/app/(public)/rsvp/[code]/page.tsx` | Looks up the code on the server. Unknown code: `redirect('/rsvp?code=…')`. Known: renders `RsvpInvitationView` directly. |
+
+Both fetch `/public/settings` and `/public/events` to build the wedding summary (`weddingDetails()` in `lib/weddingDetails.ts`: date and time in `Asia/Manila`, the main event's venue and address, and a map link kept only if it's a real web URL).
+
+## Components (`web/src/components/public/`)
+
+**`RsvpEntryPage`**: the code entry screen.
+- The layer is exactly the visible screen (`h-screen h-[100dvh]`, with safe-area padding at the bottom).
+- Odie sits in a `flex-1 [container-type:size]` box and is `w-[100cqmin]` square, so he shrinks to whatever height is left and the code card never falls off the bottom.
+- The nose is a button sized in % of Odie (`w-[19%] h-[15%]`), so it stays on his nose at any size.
+- **Booping the nose is the only way in.** Enter only sets `nudge`, which makes the "Boop Odie's nose" pill wiggle (`nudgeWiggle` keyframes in `globals.css`). The pill's arrow animates with `pointUp`, only when the visitor allows motion.
+- On a valid code it calls `GET /public/rsvp/:code`, remembers the code on the device (`lib/invitationCode.ts`, localStorage, safe in private mode), and reveals the invitation behind a flower-curtain animation.
+- The background photo is `rsvpBackgroundImageUrl`. The headings are `rsvpHeading`, `rsvpTagline` and `rsvpSubtext` (accent font).
+
+**`RsvpInvitationView`**: "Invitation Not Found" for a missing guest; "RSVPs Are Closed" when `isRsvpEnabled` is off; otherwise "Hello, {partyGreeting(guest)}!", the `WeddingAtAGlance` panel and `RsvpForm`. It shows "You have already submitted an RSVP…" when one exists.
+
+**`RsvpForm`**:
+- Fields are pre-filled from the existing RSVP, then from the guest's saved email and phone.
+- Field rules are in the couple's guide: [How guests RSVP](../../../guide/how-guests-rsvp.md#4-they-fill-in-the-form). Meal is sent only when attending, the guest has `requiresMealSelection`, and `enableMealPreference` is on. Song is sent only when attending and `enableSongRequest` is on.
+- **Household**: `guest.household` (plus ones, found by walking down `plusOneOfId`) is listed under "Also on your invitation", each with Attending/Declined (and Maybe) and a dietary box. Only answered members go in `household`; blank ones keep their current answer.
+- Submits with `POST /public/rsvp/:code`; see the [API reference](../../api-reference.md#post-publicrsvpcode-rules) for validation. The confirmation says "See you there!" or a thank-you note.
+
+## API side
+
+`api/src/rsvp/rsvp.service.ts`:
+- `getByCode` selects only what the page needs, plus `household` from `findHousehold()` in `api/src/guests/party.ts`.
+- `submitByCode` checks site visibility, `isRsvpEnabled`, the deadline, Maybe, party size and plus-one rules. It upserts the guest's RSVP and the household answers in one `$transaction`.
+
+**Tests**: website `rsvpEntryFit`, `rsvpNoseOnly`, `rsvpHousehold`, `rsvpMeal`, `rsvpHeading`, `rsvpBackground`, `rsvpConfirmation`, `rsvpDetails`, `invitationCodeMemory`, `partyGreeting`; API `rsvp.service.spec.ts`, `rsvp.e2e-spec.ts`.
