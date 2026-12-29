@@ -55,7 +55,7 @@ export default function DashboardOverview() {
     { label: 'Pending', value: summary.pending, color: 'text-yellow-600' },
     { label: 'Expected Headcount', value: summary.totalHeadcount },
     { label: 'Plus-ones', value: summary.plusOneCount },
-    { label: 'Dietary Notes', value: summary.allergyCount },
+    { label: 'Dietary Notes', value: summary.allergyCount, href: '/dashboard/dietary' },
     ...(allowMaybe ? [{ label: 'Maybe', value: summary.maybe, color: 'text-yellow-500' }] : []),
   ];
 

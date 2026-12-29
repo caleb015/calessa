@@ -63,6 +63,17 @@ describe('GuestsService', () => {
         expect.objectContaining({ orderBy: { createdAt: 'desc' } }),
       );
     });
+
+    it("includes each guest's seat (table name and number, seat label) for the Seat column", async () => {
+      mockPrisma.guest.findMany.mockResolvedValue([]);
+      await service.findAll();
+      const { include } = mockPrisma.guest.findMany.mock.calls.at(-1)[0];
+      expect(include.seatingAssignment).toEqual({
+        select: { seatLabel: true, table: { select: { id: true, tableNumber: true, name: true } } },
+      });
+      // The RSVP and plus ones are still included.
+      expect(include).toEqual(expect.objectContaining({ rsvp: true, plusOneOf: expect.anything(), plusOnes: expect.anything() }));
+    });
   });
 
   describe('findOne', () => {

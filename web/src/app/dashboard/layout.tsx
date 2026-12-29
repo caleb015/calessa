@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { confirmLeave } from '@/lib/unsavedChanges';
 import {
   RxDashboard, RxGear, RxPerson, RxEnvelopeClosed,
-  RxTable, RxImage, RxCalendar, RxExit, RxEyeOpen, RxPlay, RxHamburgerMenu, RxCross2,
+  RxTable, RxImage, RxCalendar, RxExit, RxEyeOpen, RxPlay, RxHamburgerMenu, RxCross2, RxReader,
 } from 'react-icons/rx';
 
 const navItems = [
@@ -15,6 +15,7 @@ const navItems = [
   { href: '/dashboard/settings', label: 'Settings', icon: RxGear },
   { href: '/dashboard/guests', label: 'Guests', icon: RxPerson },
   { href: '/dashboard/rsvps', label: 'RSVPs', icon: RxEnvelopeClosed },
+  { href: '/dashboard/dietary', label: 'Dietary', icon: RxReader },
   { href: '/dashboard/seating', label: 'Seating', icon: RxTable },
   { href: '/dashboard/content', label: 'Content', icon: RxImage },
   { href: '/dashboard/slideshow', label: 'Slideshow', icon: RxPlay },

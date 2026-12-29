@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe('Guest list on phones', () => {
-  it("shows each guest's RSVP, group, code and party size under their name, in place of the hidden columns", async () => {
+  it("shows each guest's RSVP, group, code, party size and seat under their name, in place of the hidden columns", async () => {
     admin.getGuests.mockResolvedValue([{
       id: 'g1', primaryName: 'Marco Reyes', group: 'Family', invitationCode: 'P3WD8RHN', allowedPartySize: 2,
       email: null, plusOneAllowed: false, requiresMealSelection: false, rsvp: { status: 'ATTENDING' },
@@ -41,10 +41,11 @@ describe('Guest list on phones', () => {
     expect(phoneLine).toHaveTextContent('ATTENDING');
     expect(phoneLine).toHaveTextContent('Family');
     expect(phoneLine).toHaveTextContent('Party of 2');
+    expect(phoneLine).toHaveTextContent('No seat yet');
 
-    // Group, Code, Party and RSVP hide on phones; the actions stay.
-    expect(others.map(hiddenOnPhones)).toEqual([true, true, true, true, false]);
-    expect(screen.getAllByRole('columnheader').map(hiddenOnPhones)).toEqual([false, true, true, true, true, false]);
+    // Group, Code, Party, RSVP and Seat hide on phones; the actions stay.
+    expect(others.map(hiddenOnPhones)).toEqual([true, true, true, true, true, false]);
+    expect(screen.getAllByRole('columnheader').map(hiddenOnPhones)).toEqual([false, true, true, true, true, true, false]);
   });
 });
 

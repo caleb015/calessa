@@ -69,6 +69,25 @@ describe('Guests (e2e)', () => {
         .expect(200);
       expect(Array.isArray(res.body)).toBe(true);
     });
+
+    it("includes each guest's table and seat for the Seat column, or null when they have none", async () => {
+      const table = await prisma.seatingTable.create({ data: { tableNumber: 98, name: 'E2E Seat Column Table', capacity: 4 } });
+      try {
+        const seated = await prisma.guest.create({ data: { primaryName: 'E2E Test Seated', invitationCode: 'E2ESEAT1' } });
+        const unseated = await prisma.guest.create({ data: { primaryName: 'E2E Test Unseated', invitationCode: 'E2ESEAT2' } });
+        await prisma.seatingAssignment.create({ data: { guestId: seated.id, tableId: table.id, seatLabel: 'Seat 2', notes: 'private note' } });
+
+        const res = await request(app.getHttpServer()).get('/admin/guests').set('Authorization', token).expect(200);
+        type Row = { id: string; seatingAssignment: unknown };
+        const byId = (id: string) => (res.body as Row[]).find(g => g.id === id)!;
+        // Only what the column needs: the seat and the table's name and number.
+        expect(byId(seated.id).seatingAssignment).toEqual({ seatLabel: 'Seat 2', table: { id: table.id, tableNumber: 98, name: 'E2E Seat Column Table' } });
+        expect(byId(unseated.id).seatingAssignment).toBeNull();
+      } finally {
+        await prisma.guest.deleteMany({ where: { invitationCode: { in: ['E2ESEAT1', 'E2ESEAT2'] } } });
+        await prisma.seatingTable.delete({ where: { id: table.id } });
+      }
+    });
   });
 
   // ── POST /admin/guests ───────────────────────────────────────────────────────

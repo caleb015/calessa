@@ -16,6 +16,7 @@ const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase(
 
 /** What's shown about a linked guest (the guest they're a plus one of, or their plus ones). */
 const PLUS_ONE_SELECT = { id: true, primaryName: true } as const;
+const SEAT_SELECT = { seatLabel: true, table: { select: { id: true, tableNumber: true, name: true } } } as const;
 
 function generateCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -37,7 +38,13 @@ export class GuestsService {
   findAll() {
     return this.prisma.guest.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { rsvp: true, plusOneOf: { select: PLUS_ONE_SELECT }, plusOnes: { select: PLUS_ONE_SELECT, orderBy: { primaryName: 'asc' } } },
+      include: {
+        rsvp: true,
+        plusOneOf: { select: PLUS_ONE_SELECT },
+        plusOnes: { select: PLUS_ONE_SELECT, orderBy: { primaryName: 'asc' } },
+        // For the guest list's Seat column: which table (and seat) they're at, if any.
+        seatingAssignment: { select: SEAT_SELECT },
+      },
     });
   }
 

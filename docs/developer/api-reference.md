@@ -50,7 +50,7 @@ The guest's RSVP and the household answers are saved in one transaction. Househo
 
 | Method | Route | Notes |
 |---|---|---|
-| GET | `/admin/guests` | All guests with RSVP status, `plusOneOf` and `plusOnes` |
+| GET | `/admin/guests` | All guests with RSVP, `plusOneOf`, `plusOnes`, and `seatingAssignment` (`seatLabel` and the table's `id`, `tableNumber`, `name`; `null` when not seated) |
 | POST | `/admin/guests` | `CreateGuestDto`. Blank optional fields are ignored; a code is generated if not given. |
 | POST | `/admin/guests/bulk` | `{ guests: BulkGuestRowDto[] }`, which may include `plusOneOfName`. Returns `{ created, skipped, errors: [{ row, name, reason }] }`. One bad row doesn't stop the rest. |
 | GET | `/admin/guests/:id` | Guest with RSVP, seat, `plusOneOf`, `plusOnes` |

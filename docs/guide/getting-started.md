@@ -13,7 +13,7 @@ Use your email and password. The login page also shows Google, Facebook and X bu
 
 ## Finding your way around
 
-The menu on the left lists every dashboard page: **Overview, Settings, Guests, RSVPs, Seating, Content, Slideshow, Messages, Preview**. **Profile** at the bottom opens [your account](dashboard/profile.md).
+The menu on the left lists every dashboard page: **Overview, Settings, Guests, RSVPs, Dietary, Seating, Content, Slideshow, Messages, Preview**. **Profile** at the bottom opens [your account](dashboard/profile.md).
 
 **On a phone**, the menu is hidden behind the ☰ button at the top. Tap it to open the menu, and tap a page to go there. On small screens, tables show fewer columns, and the missing details appear under each name instead.
 

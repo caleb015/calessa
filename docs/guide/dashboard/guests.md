@@ -13,16 +13,18 @@ Your guest list. Each guest has their own invitation code and RSVP link.
 | **Code** | Their invitation code |
 | **Party** | Their **allowed party size**: how many people their reply can bring |
 | **RSVP** | ATTENDING, DECLINED, MAYBE or PENDING (not replied yet) |
+| **Seat** | Their table, and seat if you gave one, such as "Table 3 — Family · Seat 2". **Not assigned yet** if they don't have a seat. Seat guests on the [Seating](seating.md) page or their [profile](guest-profile.md). |
 
 **Plus ones are listed right under their guest**, set in and tinted, so a couple or family reads as one block. See [Plus ones and parties](plus-ones-and-parties.md).
 
-On a phone, only the name column shows. The status, group, code and party size appear under each name instead.
+On a phone, only the name column shows. The status, group, code, party size and seat (or "No seat yet") appear under each name instead.
 
 ## Finding guests
 
 - **Search name, party or code…**: matches a guest's name, their code, or the party name of the invitation they're on.
 - **All groups**: show one group only.
 - **All statuses**: show only Attending, Declined, Pending (or Maybe, if allowed).
+- **All seats**: show only guests who are **Assigned a seat**, or those **Not assigned yet**. Combine it with the status filter, for example ATTENDING + Not assigned yet, to see who still needs a seat.
 
 The count on the right, such as "12 of 64", shows how many match. If a plus one matches but their main guest doesn't, the plus one shows on their own with "Plus one of …" under their name.
 

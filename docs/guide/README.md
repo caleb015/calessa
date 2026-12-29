@@ -23,6 +23,7 @@ If you're a developer, see the [developer documentation](../developer/README.md)
 | [Bulk import](dashboard/bulk-import.md) | Adding many guests at once from a spreadsheet |
 | [Invitation email](dashboard/invitation-email.md) | Designing and sending the email with each guest's RSVP link |
 | [RSVPs](dashboard/rsvps.md) | Every reply, with filters and a spreadsheet download |
+| [Dietary](dashboard/dietary.md) | Everyone's dietary restrictions and allergies in one list |
 | [Seating](dashboard/seating.md) | Tables and who sits where |
 | [Content](dashboard/content.md) | Events, story, schedule, FAQs, contacts, Details page, dress code |
 | [Gallery and guest photos](dashboard/gallery.md) | Your photos, guests' shared photos, approving them |

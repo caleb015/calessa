@@ -52,6 +52,7 @@ Each page doc lists the route, files, API calls, data it reads and writes, and b
 | [Guests](pages/dashboard/guests.md) | `/dashboard/guests` (list, add, bulk import) |
 | [Guest detail](pages/dashboard/guest-detail.md) | `/dashboard/guests/[id]` |
 | [RSVPs](pages/dashboard/rsvps.md) | `/dashboard/rsvps` (responses and invitation email) |
+| [Dietary](pages/dashboard/dietary.md) | `/dashboard/dietary` |
 | [Seating](pages/dashboard/seating.md) | `/dashboard/seating` |
 | [Content](pages/dashboard/content.md) | `/dashboard/content` |
 | [Slideshow](pages/dashboard/slideshow.md) | `/dashboard/slideshow` |

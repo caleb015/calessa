@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '@/lib/adminApi';
+import { tableLabel } from '@/lib/seating';
 import { RxTrash, RxPlus, RxPerson } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
 import { partyLabel } from '@/lib/plusOnes';
@@ -34,13 +35,6 @@ interface Table {
 interface SeatingSettings {
   requireUniqueTableNumbers: boolean;
   requireUniqueTableNames: boolean;
-}
-
-function tableLabel(t: { tableNumber: number | null; name: string | null }) {
-  if (t.tableNumber && t.name) return `Table ${t.tableNumber} — ${t.name}`;
-  if (t.tableNumber) return `Table ${t.tableNumber}`;
-  if (t.name) return t.name;
-  return 'Unnamed Table';
 }
 
 const btnBase = 'px-4 py-2 rounded-md text-sm transition-all cursor-pointer select-none active:scale-95';

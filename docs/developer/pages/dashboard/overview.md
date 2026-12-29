@@ -17,4 +17,4 @@
 | `mealCounts` | Count per exact `mealPreference` string |
 | `recentRsvps` | The latest 10 by `submittedAt` |
 
-The Maybe card only shows when `allowMaybe` is on.
+The Maybe card only shows when `allowMaybe` is on. **Total Guests** links to Guests and **Dietary Notes** links to [Dietary](dietary.md).

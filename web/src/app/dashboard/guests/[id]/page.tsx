@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { adminApi } from '@/lib/adminApi';
+import { tableLabel } from '@/lib/seating';
 import { RxArrowLeft, RxCopy, RxExternalLink } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
 import { householdOf, plusOneChoices, plusOneOfChoices, type GuestLink } from '@/lib/plusOnes';
@@ -66,13 +67,6 @@ const RSVP_STATUS_COLORS: Record<string, string> = {
 };
 
 const ALL_STATUSES = ['PENDING', 'ATTENDING', 'DECLINED', 'MAYBE'];
-
-function tableLabel(t: { tableNumber: number | null; name: string | null }) {
-  if (t.tableNumber && t.name) return `Table ${t.tableNumber} — ${t.name}`;
-  if (t.tableNumber) return `Table ${t.tableNumber}`;
-  if (t.name) return t.name;
-  return 'Unnamed Table';
-}
 
 const inputClass = 'border border-gray-200 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-gray-900 w-full';
 const cardClass = 'bg-white border border-gray-200 rounded-lg p-5';

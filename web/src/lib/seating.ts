@@ -1,0 +1,28 @@
+/** How a seating table is named across the dashboard: "Table 3 — Family", "Table 3", "Family" or "Unnamed Table". */
+export function tableLabel(t: { tableNumber: number | null; name: string | null }) {
+  if (t.tableNumber && t.name) return `Table ${t.tableNumber} — ${t.name}`;
+  if (t.tableNumber) return `Table ${t.tableNumber}`;
+  if (t.name) return t.name;
+  return 'Unnamed Table';
+}
+
+export interface SeatSummary {
+  seatLabel: string | null;
+  table: { tableNumber: number | null; name: string | null };
+}
+
+/** Where a guest sits, for the guest list: "Table 3 — Family · Seat 2", or null when they have no seat yet. */
+export function seatText(seat: SeatSummary | null | undefined): string | null {
+  if (!seat?.table) return null;
+  const label = seat.seatLabel?.trim();
+  return label ? `${tableLabel(seat.table)} · ${label}` : tableLabel(seat.table);
+}
+
+export type SeatFilter = '' | 'assigned' | 'unassigned';
+
+/** Whether a guest matches the guest list's seat filter ('' shows everyone). */
+export function matchesSeatFilter(seat: SeatSummary | null | undefined, filter: SeatFilter): boolean {
+  if (filter === 'assigned') return Boolean(seat?.table);
+  if (filter === 'unassigned') return !seat?.table;
+  return true;
+}

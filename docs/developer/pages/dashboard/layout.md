@@ -19,7 +19,7 @@
 `web/src/app/dashboard/layout.tsx` (client component):
 
 - **Access**: the middleware redirects to `/login` without the `logged_in` cookie. `useAuth()` (`web/src/hooks/useAuth.ts`) then loads `/auth/me` through `authFetch`, which ends the session on 401. See [Access](../../access.md#admin-login).
-- **Menu**: Overview, Settings, Guests, RSVPs, Seating, Content, Slideshow, Messages, Preview; then Profile and Logout. The active item is matched by path.
+- **Menu**: Overview, Settings, Guests, RSVPs, Dietary, Seating, Content, Slideshow, Messages, Preview; then Profile and Logout. The active item is matched by path.
 - **Phones** (below `md`): a sticky top bar with a menu button and the current page's name. The menu becomes a drawer over a dimmed backdrop, and closes when a link is tapped. It closes in `onClick`, not an effect, because of the `set-state-in-effect` lint rule.
 - **Logout** asks `confirmLeave()` first if there are unsaved changes (`lib/unsavedChanges.ts`), then clears the session.
 

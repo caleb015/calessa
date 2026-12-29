@@ -11,4 +11,6 @@ Each card shows the guest's name and the date they replied. The counts next to e
 
 These come from RSVPs, so a guest's message or song changes if they update their reply. To download them all as a spreadsheet, use [RSVPs](rsvps.md) → **Export CSV**.
 
+Dietary restrictions have their own page: [Dietary](dietary.md).
+
 Song requests only appear on the RSVP form when they're switched on in [Settings](settings.md#rsvp-page).

@@ -40,6 +40,12 @@ Open their [profile](dashboard/guest-profile.md) → **RSVP Details** → change
 ### Seat guests
 [Seating](dashboard/seating.md) → **Add Table**, then **Assign guest** on each table.
 
+### See who still needs a seat
+[Guests](dashboard/guests.md) → set the filters to **ATTENDING** and **Not assigned yet**. The **Seat** column shows where everyone else is sitting.
+
+### Send dietary needs to the caterer
+[Dietary](dashboard/dietary.md) lists everyone's dietary restrictions, with the guests who are coming first.
+
 ### Hide the whole site for a while
 [Settings](dashboard/settings.md#site-visibility) → untick **Site is public** → **Save Settings**. Visitors see [Under Maintenance](site/under-maintenance.md). You can still see everything with [Preview](dashboard/preview.md).
 

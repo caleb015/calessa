@@ -7,6 +7,7 @@ import { parseGuestRows, withoutBlanks } from '@/lib/guestImport';
 import { RxCopy, RxPencil1, RxTrash, RxPlus, RxMagnifyingGlass, RxEnvelopeClosed } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
 import { partyNamesOf, plusOneOfChoices, withPlusOnesNested } from '@/lib/plusOnes';
+import { matchesSeatFilter, seatText, type SeatFilter, type SeatSummary } from '@/lib/seating';
 
 interface BulkResult {
   created: number;
@@ -28,6 +29,7 @@ interface Guest {
   partyName?: string | null;
   plusOneOf?: { id: string; primaryName: string } | null;
   plusOnes?: { id: string; primaryName: string }[];
+  seatingAssignment?: SeatSummary | null;
 }
 
 const RSVP_STATUS_COLORS: Record<string, string> = {
@@ -45,6 +47,7 @@ export default function GuestsPage() {
   const [search, setSearch] = useState('');
   const [filterGroup, setFilterGroup] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [filterSeat, setFilterSeat] = useState<SeatFilter>('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Guest>>({});
   const [showAdd, setShowAdd] = useState(false);
@@ -77,7 +80,8 @@ export default function GuestsPage() {
     const matchSearch = !search || [g.primaryName, g.invitationCode, ...partyNamesOf(guests, g.id)].some(v => v.toLowerCase().includes(q));
     const matchGroup = !filterGroup || g.group === filterGroup;
     const matchStatus = !filterStatus || (g.rsvp?.status ?? 'PENDING') === filterStatus;
-    return matchSearch && matchGroup && matchStatus;
+    const matchSeat = matchesSeatFilter(g.seatingAssignment, filterSeat);
+    return matchSearch && matchGroup && matchStatus && matchSeat;
   });
 
   const handleSendInvitation = async (id: string, email: string | null) => {
@@ -271,6 +275,11 @@ export default function GuestsPage() {
           <option value="">All statuses</option>
           {(allowMaybe ? ['ATTENDING', 'DECLINED', 'MAYBE', 'PENDING'] : ['ATTENDING', 'DECLINED', 'PENDING']).map(s => <option key={s} value={s}>{s}</option>)}
         </select>
+        <select aria-label="Filter by seat" className={inputClass} value={filterSeat} onChange={e => setFilterSeat(e.target.value as SeatFilter)}>
+          <option value="">All seats</option>
+          <option value="assigned">Assigned a seat</option>
+          <option value="unassigned">Not assigned yet</option>
+        </select>
         <span className="text-xs text-gray-400 self-center">{filtered.length} of {guests.length}</span>
       </div>
 
@@ -284,12 +293,13 @@ export default function GuestsPage() {
               <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">Code</th>
               <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">Party</th>
               <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">RSVP</th>
+              <th className="hidden md:table-cell text-left px-4 py-3 text-xs text-gray-500 font-medium">Seat</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400 text-sm">No guests found.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400 text-sm">No guests found.</td></tr>
             )}
             {withPlusOnesNested(filtered).map(({ guest, nested }, i, rows) => (
               editingId === guest.id ? (
@@ -304,6 +314,7 @@ export default function GuestsPage() {
                   <td className="hidden md:table-cell px-4 py-2">
                     <input type="number" min={1} className={`${inputClass} w-16`} value={(editForm.allowedPartySize as number) ?? guest.allowedPartySize} onChange={e => setEditForm(f => ({ ...f, allowedPartySize: +e.target.value }))} />
                   </td>
+                  <td className="hidden md:table-cell px-4 py-2" />
                   <td className="hidden md:table-cell px-4 py-2" />
                   <td className="px-4 py-2">
                     <div className="flex gap-2">
@@ -347,6 +358,9 @@ export default function GuestsPage() {
                           {guest.group && <span>{guest.group}</span>}
                           <span className="font-mono">{guest.invitationCode}</span>
                           {guest.allowedPartySize > 1 && <span>Party of {guest.allowedPartySize}</span>}
+                          <span data-testid="seat-mobile" className={guest.seatingAssignment ? '' : 'text-gray-400'}>
+                            {seatText(guest.seatingAssignment) ?? 'No seat yet'}
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -358,6 +372,9 @@ export default function GuestsPage() {
                     <span className={`px-2 py-0.5 rounded text-xs font-medium ${RSVP_STATUS_COLORS[guest.rsvp?.status ?? 'PENDING']}`}>
                       {guest.rsvp?.status ?? 'PENDING'}
                     </span>
+                  </td>
+                  <td data-testid="seat" className="hidden md:table-cell px-4 py-3 text-xs">
+                    {seatText(guest.seatingAssignment) ?? <span className="text-gray-400">Not assigned yet</span>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3 md:gap-2 justify-end">
