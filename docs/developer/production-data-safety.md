@@ -81,11 +81,11 @@ Sometimes the couple asks for data to be removed, such as test guests. Then:
 
 ## One-off data scripts
 
-A change that needs existing production rows filled in (never overwritten) gets a script in `api/scripts/` with a dry run by default. Write mode takes the count the dry run reported and rolls back if it no longer matches. Back up first, run the dry run against production, show the couple what it will add, then apply.
+A change that needs existing production rows filled in (never overwritten) gets a script in `api/scripts/` with a dry run by default. Its transaction uses `ONE_OFF_TRANSACTION` (60 s): many small writes over the network to Heroku outlast Prisma's 5-second default, which rolls the whole run back (this happened once on 2026-12-29 and nothing was written). Write mode takes the count the dry run reported and rolls back if it no longer matches. Back up first, run the dry run against production, show the couple what it will add, then apply.
 
 - `scripts/backfill-plus-ones.ts`: creates plus-one guests for RSVPs saved with a `plusOneName` before names became guests. `npx tsx scripts/backfill-plus-ones.ts` (dry run), then `--apply=<count>`. Uses `DATABASE_PRISMA_URL`. Ran against production once, on 2026-12-29 after backup b013 and the deploy of `b8d84ad`: it added 1 plus one. Running it again finds nothing to add.
 
-- `scripts/backfill-contact-details.ts`: copies RSVP emails and phones onto guest profiles where the profile box is empty (`planContactBackfill()` / `applyContactBackfill()` in `rsvp/contact-details.ts`). Dry run by default, then `--apply=<emails>,<phones>`. Never overwrites. Live check E on 2026-12-29 found 39 emails and 24 phones to fill.
+- `scripts/backfill-contact-details.ts`: copies RSVP emails and phones onto guest profiles where the profile box is empty (`planContactBackfill()` / `applyContactBackfill()` in `rsvp/contact-details.ts`). Dry run by default, then `--apply=<emails>,<phones>`. Never overwrites. Ran against production on 2026-12-29 after backup b014: it filled 39 emails and 24 phones (guests with an email went from 1 to 40). Running it again finds nothing to fill.
 
 ## What deletes what
 

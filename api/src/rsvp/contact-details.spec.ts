@@ -1,4 +1,5 @@
-import { fillEmptyContactDetails } from './contact-details';
+import { ONE_OFF_TRANSACTION, applyContactBackfill, fillEmptyContactDetails } from './contact-details';
+import { applyPlusOneBackfill } from './backfill-plus-ones';
 
 describe('fillEmptyContactDetails', () => {
   const db = { guest: { updateMany: jest.fn((args: unknown) => args) } };
@@ -34,5 +35,17 @@ describe('fillEmptyContactDetails', () => {
   it('does nothing when the RSVP has no email or phone', () => {
     expect(fillEmptyContactDetails(db as never, guest(null, null), undefined, null)).toEqual([]);
     expect(fillEmptyContactDetails(db as never, guest(null, null), '   ', '')).toEqual([]);
+  });
+});
+
+describe('one-off scripts on the live database', () => {
+  it('give their transaction a minute, since many writes over the network outlast the 5-second default', async () => {
+    const tx = { guest: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() }, rsvp: { findMany: jest.fn().mockResolvedValue([]) } };
+    const prisma = { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) };
+    await applyContactBackfill(prisma as never, { emails: 0, phones: 0 });
+    await applyPlusOneBackfill(prisma as never, 0);
+    expect(ONE_OFF_TRANSACTION.timeout).toBeGreaterThanOrEqual(60_000);
+    expect(prisma.$transaction).toHaveBeenNthCalledWith(1, expect.any(Function), ONE_OFF_TRANSACTION);
+    expect(prisma.$transaction).toHaveBeenNthCalledWith(2, expect.any(Function), ONE_OFF_TRANSACTION);
   });
 });

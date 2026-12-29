@@ -2,6 +2,12 @@ import { Prisma, PrismaClient } from '@prisma/client';
 
 type Db = Pick<PrismaClient, 'guest'>;
 
+/**
+ * One-off scripts make many small writes over the network to the live database inside one transaction;
+ * Prisma's default 5-second limit isn't enough (it rolls everything back). Give them a minute.
+ */
+export const ONE_OFF_TRANSACTION = { timeout: 60_000, maxWait: 10_000 };
+
 const filled = (v: string | null | undefined) => Boolean(v?.trim());
 /** The guest's box is still empty in the database (checked again at write time, so it's never overwritten). */
 const stillEmpty = (field: 'email' | 'phone') => ({ OR: [{ [field]: null }, { [field]: '' }] });
@@ -74,5 +80,5 @@ export async function applyContactBackfill(
       for (const write of fillEmptyContactDetails(tx, { id: f.guestId, email: null, phone: null }, f.email, f.phone)) await write;
     }
     return counts;
-  });
+  }, ONE_OFF_TRANSACTION);
 }

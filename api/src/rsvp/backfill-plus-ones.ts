@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { findHousehold } from '../guests/party';
 import { plusOneFromName } from './plus-one-from-name';
+import { ONE_OFF_TRANSACTION } from './contact-details';
 
 type Db = Pick<PrismaClient, 'guest' | 'rsvp'>;
 
@@ -54,5 +55,5 @@ export async function applyPlusOneBackfill(prisma: PrismaClient, expected: numbe
     }
     for (const p of toCreate) await tx.guest.create(p.create!);
     return toCreate.length;
-  });
+  }, ONE_OFF_TRANSACTION);
 }
