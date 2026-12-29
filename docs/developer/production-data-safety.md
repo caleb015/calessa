@@ -85,6 +85,8 @@ A change that needs existing production rows filled in (never overwritten) gets 
 
 - `scripts/backfill-plus-ones.ts`: creates plus-one guests for RSVPs saved with a `plusOneName` before names became guests. `npx tsx scripts/backfill-plus-ones.ts` (dry run), then `--apply=<count>`. Uses `DATABASE_PRISMA_URL`. Ran against production once, on 2026-12-29 after backup b013 and the deploy of `b8d84ad`: it added 1 plus one. Running it again finds nothing to add.
 
+- `scripts/backfill-contact-details.ts`: copies RSVP emails and phones onto guest profiles where the profile box is empty (`planContactBackfill()` / `applyContactBackfill()` in `rsvp/contact-details.ts`). Dry run by default, then `--apply=<emails>,<phones>`. Never overwrites. Live check E on 2026-12-29 found 39 emails and 24 phones to fill.
+
 ## What deletes what
 
 | When you delete | Also deleted | Kept, unlinked |

@@ -26,3 +26,21 @@ export function matchesSeatFilter(seat: SeatSummary | null | undefined, filter: 
   if (filter === 'unassigned') return !seat?.table;
   return true;
 }
+
+export interface SeatRsvp {
+  status: string;
+  attendeeCount: number;
+}
+
+/**
+ * How many seats a guest takes: the number of people their reply brings, 1 if they haven't replied
+ * yet (a seat is kept for them), and 0 if they declined.
+ */
+export function seatsTaken(rsvp: SeatRsvp | null | undefined): number {
+  if (!rsvp || rsvp.status === 'PENDING') return 1;
+  if (rsvp.status === 'DECLINED') return 0;
+  return Math.max(rsvp.attendeeCount, 1);
+}
+
+/** Guests who declined don't need a seat; everyone else does (coming, maybe, or not replied yet). */
+export const needsSeat = (rsvp: SeatRsvp | null | undefined) => rsvp?.status !== 'DECLINED';

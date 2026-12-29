@@ -86,7 +86,7 @@ describe('Public endpoints (e2e)', () => {
       expect(res.body).toHaveProperty('coupleNameA');
       expect(res.body).toHaveProperty('isRsvpEnabled');
       expect(res.body).not.toHaveProperty('id');
-      expect(res.body).not.toHaveProperty('rsvpDeadline');
+      expect(res.body).toHaveProperty('rsvpDeadline'); // shown to guests on the RSVP page
       expect(res.body).not.toHaveProperty('createdAt');
       expect(res.body).not.toHaveProperty('updatedAt');
     });

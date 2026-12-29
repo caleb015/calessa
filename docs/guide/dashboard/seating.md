@@ -2,7 +2,7 @@
 
 [← Back to the guide](../README.md) · Dashboard → **Seating**
 
-Tables and who sits at each. The line under the heading shows how many guests are seated and unassigned, and the total seats across all tables.
+Tables and who sits at each. The line under the heading shows how many people are seated, how many guests still need a seat, and the total seats across all tables.
 
 ## Tables
 
@@ -13,14 +13,16 @@ Press **Add Table** and fill in any of:
 - **Capacity**: number of seats
 - **Notes**
 
-Each table is a card showing who's at it and "3/8 seated".
+Each table is a card showing who's at it and "5/8 seated". **Seats count people**: a guest whose reply brings 3 people takes 3, a guest who hasn't replied yet keeps 1, and a guest who declined takes none.
+
+Next to each seated guest is their answer: **Not replied**, **Maybe**, or "3 people" for a reply bringing more than one. A guest who declined after being seated is marked in red, **Declined, still seated**, so you can free their seat (press **✕**).
 
 - **To edit a table**, double-click its name, change it, and press **Save** (or Enter). Escape cancels.
 - **To delete a table**, press the bin icon. The guests at it become unassigned; they aren't deleted.
 
 ## Seating guests
 
-On a table's card, press **+ Assign guest**, pick a guest, and press **Assign**. The list offers guests who are attending or haven't replied yet, with their party and how many are coming. Declined guests aren't offered.
+On a table's card, press **+ Assign guest**, pick a guest, and press **Assign**. The list offers everyone who still needs a seat: guests who are attending (with how many are coming), said Maybe, or haven't replied yet, with their party. Declined guests aren't offered.
 
 Press **✕** next to a guest to take them off the table.
 
@@ -28,7 +30,7 @@ You can also seat a guest, with a seat label such as "Seat 3", from their [profi
 
 ## Unassigned Guests
 
-Everyone not yet at a table, with their RSVP status, listed at the bottom.
+Everyone who still needs a seat, with their RSVP status, listed at the bottom. Guests who declined aren't listed or counted, since they don't need a seat; a line under the heading says how many there are.
 
 ## Options
 
@@ -37,4 +39,3 @@ Everyone not yet at a table, with their RSVP status, listed at the bottom.
 
 These save as soon as you tick them.
 
-**Each guest takes one place in the list, even when their reply brings more people.** Use the capacity and "attending" count to plan space for the whole party.

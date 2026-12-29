@@ -11,6 +11,8 @@ import { AdminUpdateRsvpDto } from './dto/admin-update-rsvp.dto';
 import { RsvpStatus } from '@prisma/client';
 import { findHousehold } from '../guests/party';
 import { followTheGuestWhoAdded, plusOneFromName } from './plus-one-from-name';
+import { fillEmptyContactDetails } from './contact-details';
+import { guestIdForCode } from '../guests/codes';
 
 const SINGLETON_SETTINGS_ID = 'singleton';
 
@@ -29,8 +31,10 @@ export class RsvpService {
       throw new ServiceUnavailableException('The website is not currently available');
     }
 
-    const guest = await this.prisma.guest.findUnique({
-      where: { invitationCode: code },
+    // Codes match in any case, so a link typed in lower case still works.
+    const id = await guestIdForCode(this.prisma, code);
+    const guest = id && await this.prisma.guest.findUnique({
+      where: { id },
       select: {
         id: true,
         primaryName: true,
@@ -64,8 +68,9 @@ export class RsvpService {
       throw new ServiceUnavailableException('The website is not currently available');
     }
 
-    const guest = await this.prisma.guest.findUnique({
-      where: { invitationCode: code },
+    const id = await guestIdForCode(this.prisma, code);
+    const guest = id && await this.prisma.guest.findUnique({
+      where: { id },
       include: { rsvp: true },
     });
     if (!guest) throw new NotFoundException('Invitation code not found');
@@ -115,7 +120,10 @@ export class RsvpService {
       this.prisma, guest.id, guest.rsvp?.status, answer.status, new Set(household.map(h => h.guestId)),
     );
     const followed = new Set(follow.changed.map(g => g.id));
-    if (!household.length && !newPlusOne && !follow.saves.length) return own;
+
+    // An email or phone they gave fills an empty box on their profile (never overwrites one).
+    const contact = fillEmptyContactDetails(this.prisma, guest, answer.email, answer.phone);
+    if (!household.length && !newPlusOne && !follow.saves.length && !contact.length) return own;
 
     // Answers for the guest's plus ones: each must be in this guest's party, answered at most once.
     const party = new Set(members.map(g => g.id));
@@ -142,6 +150,7 @@ export class RsvpService {
       }),
       ...(newPlusOne ? [this.prisma.guest.create(newPlusOne)] : []),
       ...follow.saves,
+      ...contact,
     ]);
     return saved;
   }

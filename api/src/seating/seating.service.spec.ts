@@ -32,6 +32,13 @@ describe('SeatingService', () => {
       expect(result).toEqual([mockTable]);
     });
 
+    it("findAllTables includes each seated guest's answer (status and number of people)", async () => {
+      mockPrisma.seatingTable.findMany.mockResolvedValue([]);
+      await service.findAllTables();
+      const { include } = mockPrisma.seatingTable.findMany.mock.calls.at(-1)[0];
+      expect(include.assignments.include.guest.include.rsvp).toEqual({ select: { status: true, attendeeCount: true } });
+    });
+
     it('findOneTable throws NotFoundException when not found', async () => {
       mockPrisma.seatingTable.findUnique.mockResolvedValue(null);
       await expect(service.findOneTable('bad-id')).rejects.toThrow(NotFoundException);

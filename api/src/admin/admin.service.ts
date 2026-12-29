@@ -34,9 +34,12 @@ export class AdminService {
     const totalHeadcount = guests
       .filter(g => g.rsvp?.status === RsvpStatus.ATTENDING)
       .reduce((sum, g) => sum + (g.rsvp?.attendeeCount ?? 0), 0);
-    const plusOneCount = guests.filter(g => g.rsvp?.plusOneName).length;
-    const allergyCount = guests.filter(g => g.rsvp?.dietaryRestrictions).length;
-    const mealCounts = guests
+    // Meals, dietary notes and plus-ones count only guests who are coming (attending or maybe). A guest
+    // who declines keeps their old answers saved, in case they accept again, but they aren't counted.
+    const coming = guests.filter(g => g.rsvp?.status === RsvpStatus.ATTENDING || g.rsvp?.status === RsvpStatus.MAYBE);
+    const plusOneCount = coming.filter(g => g.rsvp?.plusOneName).length;
+    const allergyCount = coming.filter(g => g.rsvp?.dietaryRestrictions).length;
+    const mealCounts = coming
       .filter(g => g.rsvp?.mealPreference)
       .reduce<Record<string, number>>((acc, g) => {
         const pref = g.rsvp!.mealPreference!;

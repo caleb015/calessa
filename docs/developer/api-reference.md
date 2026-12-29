@@ -31,6 +31,8 @@ Base URL: `https://api.raissaandcaleb.com` in production, `http://localhost:3001
 | GET | `/public/rsvp/:code` | The guest for that code, with minimal fields only, their RSVP, and their household (plus ones with their answers, and `addedByYou` for each) |
 | POST | `/public/rsvp/:code` | Submits or updates the RSVP, optionally with `household` answers |
 
+Codes are matched in any case and with spaces trimmed (`guestIdForCode()` in `guests/codes.ts`): an exact match first, then a case-insensitive one, so a link typed in lower case still works. `GET /public/settings` includes `rsvpDeadline`, shown on the RSVP page.
+
 Content, RSVP and upload routes return **503** "The website is not currently available" while the site is hidden, unless previewing.
 
 ### `POST /public/rsvp/:code` rules
@@ -50,7 +52,9 @@ The new guest gets `addedById` = the guest. **Added guests follow the guest who 
 
 **One per guest**: once a guest has any guest with their `addedById`, a `plusOneName` that isn't already on their invitation is refused with 400 "You've already added a plus one. To change who you're bringing, please contact us." and nothing is saved. The same name again is fine (nothing to add). `PATCH /admin/guests/:id` with a `plusOneOfId` different from the guest's `addedById` clears `addedById`, so a guest the couple unlinks or moves stops following.
 
-The guest's RSVP, the household answers, any new plus one and the follow-up changes are saved in one transaction. Household members get `attendeeCount` 1, or 0 when declined. Household members not included keep their current answer.
+**Contact details**: a non-blank `email` or `phone` fills the guest's profile only where it's empty (`fillEmptyContactDetails()` in `rsvp/contact-details.ts`, a conditional `updateMany` so it never overwrites).
+
+The guest's RSVP, the household answers, any new plus one, the follow-up changes and the contact details are saved in one transaction. Household members get `attendeeCount` 1, or 0 when declined. Household members not included keep their current answer.
 
 ## Admin: guests and RSVPs
 

@@ -13,10 +13,10 @@ import { adminApi } from '@/lib/adminApi';
 const mockGetRsvps = adminApi.getRsvps as jest.Mock;
 
 const mockRsvps = [
-  { id: '1', message: 'So excited for your big day!', songRequest: null,        submittedAt: '2026-06-01T00:00:00Z', guest: { primaryName: 'Alice' } },
-  { id: '2', message: null,                           songRequest: 'September',  submittedAt: '2026-06-02T00:00:00Z', guest: { primaryName: 'Bob' } },
-  { id: '3', message: 'Congratulations!',             songRequest: 'Lovely Day', submittedAt: '2026-06-03T00:00:00Z', guest: { primaryName: 'Carol' } },
-  { id: '4', message: null,                           songRequest: null,         submittedAt: '2026-06-04T00:00:00Z', guest: { primaryName: 'Dave' } },
+  { id: '1', status: 'ATTENDING', message: 'So excited for your big day!', songRequest: null,        submittedAt: '2026-06-01T00:00:00Z', guest: { primaryName: 'Alice' } },
+  { id: '2', status: 'ATTENDING', message: null,                           songRequest: 'September',  submittedAt: '2026-06-02T00:00:00Z', guest: { primaryName: 'Bob' } },
+  { id: '3', status: 'ATTENDING', message: 'Congratulations!',             songRequest: 'Lovely Day', submittedAt: '2026-06-03T00:00:00Z', guest: { primaryName: 'Carol' } },
+  { id: '4', status: 'ATTENDING', message: null,                           songRequest: null,         submittedAt: '2026-06-04T00:00:00Z', guest: { primaryName: 'Dave' } },
 ];
 
 describe('MessagesPage', () => {
@@ -80,7 +80,7 @@ describe('MessagesPage', () => {
 
   it('shows an empty state on the song requests tab when none exist', async () => {
     mockGetRsvps.mockResolvedValue([
-      { id: '1', message: 'Hi!', songRequest: null, submittedAt: '2026-06-01T00:00:00Z', guest: { primaryName: 'Alice' } },
+      { id: '1', status: 'ATTENDING', message: 'Hi!', songRequest: null, submittedAt: '2026-06-01T00:00:00Z', guest: { primaryName: 'Alice' } },
     ]);
     render(<MessagesPage />);
     await waitFor(() => screen.getByText('Alice'));
@@ -94,5 +94,18 @@ describe('MessagesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /song requests/i }));
     await userEvent.click(screen.getByRole('button', { name: /^messages/i }));
     expect(screen.getByText('So excited for your big day!')).toBeInTheDocument();
+  });
+
+  it("leaves a declined guest's song request off the list, but still shows their message", async () => {
+    (adminApi.getRsvps as jest.Mock).mockResolvedValue([
+      { id: '5', status: 'DECLINED', message: 'Sorry we can\'t make it!', songRequest: 'Old Request', submittedAt: '2026-06-05T00:00:00Z', guest: { primaryName: 'Eve' } },
+      { id: '6', status: 'MAYBE', message: null, songRequest: 'Maybe Song', submittedAt: '2026-06-06T00:00:00Z', guest: { primaryName: 'Finn' } },
+    ]);
+    render(<MessagesPage />);
+    expect(await screen.findByText("Sorry we can't make it!")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /song requests/i }));
+    expect(screen.queryByText('Old Request')).not.toBeInTheDocument();
+    expect(screen.getByText('Maybe Song')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /song requests/i })).toHaveTextContent('1');
   });
 });

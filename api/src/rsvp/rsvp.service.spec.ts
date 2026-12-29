@@ -38,7 +38,7 @@ const mockSettings = {
 };
 
 const mockPrisma = {
-  guest: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+  guest: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 1 }), count: jest.fn().mockResolvedValue(0), findFirst: jest.fn().mockResolvedValue(null) },
   $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
   rsvp: { findMany: jest.fn(), findUnique: jest.fn(), upsert: jest.fn(), update: jest.fn(), delete: jest.fn() },
   weddingSettings: { findUnique: jest.fn() },

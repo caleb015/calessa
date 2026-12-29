@@ -23,3 +23,15 @@ export function googleCalendarUrl(info: CalendarInfo): string {
   if (info.location) params.set('location', info.location);
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
+
+/** "8:00 PM on Thursday 7 January 2027" in Manila time: when RSVPs close. */
+export function formatDeadline(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+  return `${formatEventTime(iso)} on ${day.replace(',', '')}`;
+}
+
+/** Whether the RSVP deadline (if any) has passed. */
+export function deadlinePassed(iso: string | null | undefined, now: number = Date.now()): boolean {
+  return Boolean(iso) && now > new Date(iso!).getTime();
+}

@@ -68,7 +68,7 @@ export class PublicService {
       themeBackground, themeForeground, themeMuted, themeAccent, themeBorder,
       themeSurface, themeInverseBackground, themeOverlayText, themeOverlayScrim,
       fontHeading, fontHeadingUrl, fontBody, fontBodyUrl, fontAccent, fontAccentUrl, fontHero, fontHeroUrl,
-      isPublic, isRsvpEnabled, allowMaybe,
+      isPublic, isRsvpEnabled, allowMaybe, rsvpDeadline,
       enableMealPreference, enableSongRequest, enableGuestbook,
     } = settings;
 
@@ -79,7 +79,7 @@ export class PublicService {
       themeBackground, themeForeground, themeMuted, themeAccent, themeBorder,
       themeSurface, themeInverseBackground, themeOverlayText, themeOverlayScrim,
       fontHeading, fontHeadingUrl, fontBody, fontBodyUrl, fontAccent, fontAccentUrl, fontHero, fontHeroUrl,
-      isPublic, isRsvpEnabled, allowMaybe,
+      isPublic, isRsvpEnabled, allowMaybe, rsvpDeadline,
       enableMealPreference, enableSongRequest, enableGuestbook,
     };
   }

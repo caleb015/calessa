@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '@/lib/adminApi';
-import { tableLabel } from '@/lib/seating';
+import { needsSeat, seatsTaken, tableLabel } from '@/lib/seating';
 import { RxTrash, RxPlus, RxPerson } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
 import { partyLabel } from '@/lib/plusOnes';
@@ -20,7 +20,13 @@ interface Assignment {
   id: string;
   guestId: string;
   seatLabel: string | null;
-  guest: { id: string; primaryName: string; partyName?: string | null; plusOneOf?: { id: string; primaryName: string } | null };
+  guest: {
+    id: string;
+    primaryName: string;
+    partyName?: string | null;
+    plusOneOf?: { id: string; primaryName: string } | null;
+    rsvp?: { status: string; attendeeCount: number } | null;
+  };
 }
 
 interface Table {
@@ -153,7 +159,12 @@ export default function SeatingPage() {
 
   if (loading) return <div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>;
 
-  const totalSeated = tables.reduce((sum, t) => sum + t.assignments.length, 0);
+  // Seats count people: a reply bringing 3 takes 3, someone who hasn't replied keeps 1, a decline takes none.
+  const seatedAt = (t: Table) => t.assignments.reduce((sum, a) => sum + seatsTaken(a.guest.rsvp), 0);
+  const totalSeated = tables.reduce((sum, t) => sum + seatedAt(t), 0);
+  // Guests who declined don't need a seat, so they aren't counted or listed as unassigned.
+  const stillToSeat = unassigned.filter(g => needsSeat(g.rsvp));
+  const declinedUnseated = unassigned.length - stillToSeat.length;
   const totalCapacity = tables.reduce((sum, t) => sum + (t.capacity ?? 0), 0);
 
   return (
@@ -162,7 +173,7 @@ export default function SeatingPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Seating</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            {totalSeated} seated · {unassigned.length} unassigned
+            {totalSeated} seated · {stillToSeat.length} unassigned
             {totalCapacity > 0 && ` · ${totalCapacity} total capacity`}
           </p>
         </div>
@@ -286,7 +297,7 @@ export default function SeatingPage() {
                     {tableLabel(table)}
                   </p>
                   <p className="text-xs text-gray-400">
-                    {table.assignments.length}{table.capacity ? `/${table.capacity}` : ''} seated
+                    {seatedAt(table)}{table.capacity ? `/${table.capacity}` : ''} seated
                   </p>
                 </div>
               )}
@@ -330,6 +341,7 @@ export default function SeatingPage() {
                     <span className="text-sm text-gray-700">{a.guest.primaryName}</span>
                     {partyLabel(a.guest) && <span className="text-xs text-gray-400">· {partyLabel(a.guest)}</span>}
                     {a.seatLabel && <span className="text-xs text-gray-400">· {a.seatLabel}</span>}
+                    <SeatedAnswer rsvp={a.guest.rsvp} />
                   </div>
                   <button onClick={() => handleUnassign(a.id)} className="text-gray-300 hover:text-red-400 transition-colors text-xs ml-2">✕</button>
                 </div>
@@ -344,14 +356,11 @@ export default function SeatingPage() {
                   value={assignGuestId}
                   onChange={setAssignGuestId}
                   placeholder="Select guest…"
-                  options={unassigned
-                    .filter(g => g.rsvp?.status === 'ATTENDING' || !g.rsvp)
-                    .map(g => ({
-                      value: g.id,
-                      label: g.primaryName,
-                      meta: [partyLabel(g), g.rsvp?.status === 'ATTENDING' ? `${g.rsvp.attendeeCount} attending` : 'No RSVP'].filter(Boolean).join(' · '),
-                    }))
-                  }
+                  options={stillToSeat.map(g => ({
+                    value: g.id,
+                    label: g.primaryName,
+                    meta: [partyLabel(g), answerText(g.rsvp)].filter(Boolean).join(' · '),
+                  }))}
                 />
                 <button onClick={() => handleAssign(table.id)} disabled={saving || !assignGuestId} className={`${btnBase} bg-gray-900 text-white hover:bg-gray-700 disabled:opacity-50 px-3 py-1.5`}>
                   Assign
@@ -384,10 +393,15 @@ export default function SeatingPage() {
       {unassigned.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-lg">
           <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-700">Unassigned Guests ({unassigned.length})</h2>
+            <h2 className="text-sm font-semibold text-gray-700">Unassigned Guests ({stillToSeat.length})</h2>
+            {declinedUnseated > 0 && (
+              <p className="text-xs text-gray-400 mt-0.5">
+                {declinedUnseated} {declinedUnseated === 1 ? 'guest who declined isn\'t' : 'guests who declined aren\'t'} listed, as they don&apos;t need a seat.
+              </p>
+            )}
           </div>
           <div className="divide-y divide-gray-50">
-            {unassigned.map(guest => (
+            {stillToSeat.map(guest => (
               <div key={guest.id} className="px-5 py-3 flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-900">{guest.primaryName}</p>
@@ -411,4 +425,22 @@ export default function SeatingPage() {
       )}
     </div>
   );
+}
+
+/** "2 attending", "Maybe", "Not replied yet": a guest's answer in the seating picker. */
+function answerText(rsvp: { status: string; attendeeCount: number } | null | undefined): string {
+  if (!rsvp || rsvp.status === 'PENDING') return 'Not replied yet';
+  if (rsvp.status === 'MAYBE') return 'Maybe';
+  if (rsvp.status === 'DECLINED') return 'Declined';
+  return `${rsvp.attendeeCount} attending`;
+}
+
+/** A seated guest's answer on their table card; anyone who declined stands out in red. */
+function SeatedAnswer({ rsvp }: { rsvp: { status: string; attendeeCount: number } | null | undefined }) {
+  if (rsvp?.status === 'DECLINED') {
+    return <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-red-100 text-red-700">Declined, still seated</span>;
+  }
+  if (rsvp?.status === 'MAYBE') return <span className="text-[11px] px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700">Maybe</span>;
+  if (!rsvp || rsvp.status === 'PENDING') return <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">Not replied</span>;
+  return rsvp.attendeeCount > 1 ? <span className="text-[11px] text-gray-400">· {rsvp.attendeeCount} people</span> : null;
 }

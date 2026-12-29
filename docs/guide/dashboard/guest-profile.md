@@ -14,6 +14,7 @@ At the top, you'll see their name, code, group, party name, who they're a plus o
 Full name, email, phone, group, allowed party size, invitation code, **Plus one of**, **Party name**, **Plus-one allowed**, **Requires meal selection**, and private **Notes** that only you can see. Press **Save Profile** when you're done.
 
 - **Only the name is required.** You can leave email, phone and the others empty. Emptying a box and saving clears it.
+- **Email and phone fill themselves in** from the guest's RSVP if you left them empty. What you type here is never replaced.
 - **Party name** shows a live example of how their RSVP page will greet them, such as "Hello, Marco & Ella!". See [Plus ones and parties](plus-ones-and-parties.md).
 - **Changing the invitation code** breaks any link you've already sent them. Only change it if you must, and then send the new link.
 

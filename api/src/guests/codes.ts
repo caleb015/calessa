@@ -23,3 +23,20 @@ export async function uniqueInvitationCode(prisma: Pick<PrismaService, 'guest'>)
   }
   throw new ConflictException('Could not generate a unique invitation code, please try again');
 }
+
+/**
+ * The guest with this invitation code, ignoring spaces around it and capitals, so a link typed in lower
+ * case (or changed by an app) still works. An exact match wins; codes are unique, so case variants are rare.
+ */
+export async function guestIdForCode(prisma: Pick<PrismaService, 'guest'>, code: string): Promise<string | null> {
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+  const exact = await prisma.guest.findUnique({ where: { invitationCode: trimmed }, select: { id: true } });
+  if (exact) return exact.id;
+  const anyCase = await prisma.guest.findFirst({
+    where: { invitationCode: { equals: trimmed, mode: 'insensitive' } },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  return anyCase?.id ?? null;
+}

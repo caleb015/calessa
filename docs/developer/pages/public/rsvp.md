@@ -21,7 +21,7 @@ Both fetch `/public/settings` and `/public/events` to build the wedding summary 
 - On a valid code it calls `GET /public/rsvp/:code`, remembers the code on the device (`lib/invitationCode.ts`, localStorage, safe in private mode), and reveals the invitation behind a flower-curtain animation.
 - The background photo is `rsvpBackgroundImageUrl`. The headings are `rsvpHeading`, `rsvpTagline` and `rsvpSubtext` (accent font).
 
-**`RsvpInvitationView`**: "Invitation Not Found" for a missing guest; "RSVPs Are Closed" when `isRsvpEnabled` is off; otherwise "Hello, {partyGreeting(guest)}!", the `WeddingAtAGlance` panel and `RsvpForm`. It shows "You have already submitted an RSVP…" when one exists.
+**`RsvpInvitationView`**: with `settings.rsvpDeadline`, shows "Please reply by …" (`formatDeadline()` in `lib/details.ts`, Manila time) and, once it has passed (`deadlinePassed()`), the "RSVPs Are Closed" page with the deadline and a link to `/contact` instead of the form. The API still refuses late submissions. "Invitation Not Found" for a missing guest; "RSVPs Are Closed" when `isRsvpEnabled` is off; otherwise "Hello, {partyGreeting(guest)}!", the `WeddingAtAGlance` panel and `RsvpForm`. It shows "You have already submitted an RSVP…" when one exists.
 
 **`RsvpForm`**:
 - Fields are pre-filled from the existing RSVP, then from the guest's saved email and phone.
@@ -39,4 +39,4 @@ Both fetch `/public/settings` and `/public/events` to build the wedding summary 
 - `getByCode` selects only what the page needs, plus `household` from `findHousehold()` in `api/src/guests/party.ts`.
 - `submitByCode` checks site visibility, `isRsvpEnabled`, the deadline, Maybe, party size and plus-one rules. It upserts the guest's RSVP and the household answers, and creates a plus-one guest from `plusOneName` (`plusOneFromName()`), in one `$transaction`.
 
-**Tests**: website `rsvpEntryFit`, `rsvpNoseOnly`, `rsvpHousehold`, `maybeSwitchedOff`, `rsvpMeal`, `rsvpHeading`, `rsvpBackground`, `rsvpConfirmation`, `rsvpDetails`, `invitationCodeMemory`, `partyGreeting`; API `rsvp.service.spec.ts`, `plus-one-from-name.spec.ts`, `blank-fields.spec.ts` (email and blank-field rules), `rsvp.e2e-spec.ts`, `plus-one-backfill.e2e-spec.ts`.
+**Tests**: website `rsvpEntryFit`, `rsvpNoseOnly`, `rsvpHousehold`, `maybeSwitchedOff`, `rsvpDeadline`, `rsvpMeal`, `rsvpHeading`, `rsvpBackground`, `rsvpConfirmation`, `rsvpDetails`, `invitationCodeMemory`, `partyGreeting`; API `rsvp.service.spec.ts`, `plus-one-from-name.spec.ts`, `blank-fields.spec.ts` (email and blank-field rules), `rsvp.e2e-spec.ts`, `plus-one-backfill.e2e-spec.ts`, `contact-details.spec.ts`, `contact-backfill.e2e-spec.ts`.

@@ -107,6 +107,24 @@ describe('AdminService', () => {
     });
   });
 
+  describe('getSummary counts only guests who are coming in meals, dietary notes and plus-ones', () => {
+    it("leaves out a declined guest's old answers, and counts Maybe guests", async () => {
+      const answers = { mealPreference: 'Fish', dietaryRestrictions: 'Nut allergy', plusOneName: 'Ben' };
+      mockPrisma.guest.findMany.mockResolvedValue([
+        makeGuest({ id: 'g1', rsvp: makeRsvp({ status: RsvpStatus.ATTENDING, ...answers }) }),
+        makeGuest({ id: 'g2', rsvp: makeRsvp({ id: 'r2', guestId: 'g2', status: RsvpStatus.MAYBE, ...answers }) }),
+        makeGuest({ id: 'g3', rsvp: makeRsvp({ id: 'r3', guestId: 'g3', status: RsvpStatus.DECLINED, attendeeCount: 0, ...answers }) }),
+        makeGuest({ id: 'g4', rsvp: makeRsvp({ id: 'r4', guestId: 'g4', status: RsvpStatus.PENDING, ...answers }) }),
+      ]);
+      mockPrisma.rsvp.findMany.mockResolvedValue([]);
+      const result = await service.getSummary();
+      expect(result.mealCounts).toEqual({ Fish: 2 });
+      expect(result.allergyCount).toBe(2);
+      expect(result.plusOneCount).toBe(2);
+      expect(result.declined).toBe(1);
+    });
+  });
+
   describe('exportGuestsCsv', () => {
     it('shows names and notes that look like formulas as plain text', async () => {
       mockPrisma.guest.findMany.mockResolvedValue([{ ...makeGuest(), primaryName: '=1+1', notes: '+cmd', phone: '+63 917 000 0000' }]);

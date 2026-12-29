@@ -41,6 +41,8 @@ export interface WeddingSettings {
   rsvpBannerImageUrl?: string | null;
   isPublic: boolean;
   isRsvpEnabled: boolean;
+  /** After this, guests can no longer reply (shown on the RSVP page). */
+  rsvpDeadline?: string | null;
   allowMaybe: boolean;
   enableMealPreference: boolean;
   enableSongRequest: boolean;

@@ -5,6 +5,7 @@ import { adminApi } from '@/lib/adminApi';
 
 type Rsvp = {
   id: string;
+  status: string;
   message: string | null;
   songRequest: string | null;
   submittedAt: string;
@@ -26,7 +27,8 @@ export default function MessagesPage() {
   }, []);
 
   const messages = rsvps.filter(r => r.message);
-  const songs = rsvps.filter(r => r.songRequest);
+  // Songs only from guests who are coming; a decline keeps the old request saved but off the list.
+  const songs = rsvps.filter(r => r.songRequest && (r.status === 'ATTENDING' || r.status === 'MAYBE'));
 
   const items = activeTab === 'messages' ? messages : songs;
 

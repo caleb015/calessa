@@ -16,7 +16,7 @@ There are two ways a guest can get their RSVP link:
 - **With their own link**, they go straight to their invitation.
 - **Through the RSVP page** (raissaandcaleb.com/rsvp, also in the site menu), they meet Odie. They type their code in the box, then **boop Odie's nose** to open the invitation. Pressing Enter doesn't open it; the note under the box lights up to show them where to tap instead.
 
-If the code is wrong, they see **Invitation Not Found** with a link to try another code.
+Codes work in capitals or lower case, in the box and in links, so `raissaandcaleb.com/rsvp/5zq8d6pu` works too. If the code is wrong, they see **Invitation Not Found** with a link to try another code.
 
 ## 3. They see their invitation
 
@@ -34,6 +34,8 @@ If they've replied before, a line tells them they can update their answer, and t
 | **Plus-one name** | When attending, and "Plus-one allowed" is ticked for them. Optional. The person they name is **added to your guest list** as their plus one, marked attending, so you can seat them and they appear everywhere other guests do. Next time the guest opens their link, their plus one is listed under "Also on your invitation". If the guest declines, that plus one is declined with them (see [Plus ones and parties](dashboard/plus-ones-and-parties.md#plus-ones-guests-add-themselves)). Each guest can add **one** plus one this way; after that the box is replaced by a note asking them to contact you to change it. |
 | **Email address** (required) | When they, or anyone they answer for, is coming. It's filled in for them if you've saved their email. If nobody on the invitation is coming, the box is hidden and they can decline without an email. |
 | **Phone number** | When they, or anyone they answer for, is coming. Optional. |
+
+An email or phone a guest gives here is also **copied onto their profile if that box is empty**, so you can send them invitation emails. It never replaces an email or phone you already entered.
 | **Meal preference** (required) | When attending, "Requires meal selection" is ticked for them, and meal preference is switched on in [Settings](dashboard/settings.md#rsvp-page) |
 | **Dietary restrictions / allergies** | When attending, optional |
 | **Message to the couple** | Always, optional. It appears in [Messages](dashboard/messages.md). |
@@ -48,5 +50,5 @@ They can come back with the same link and change their answer at any time until 
 ## When RSVPs are closed
 
 - **"RSVPs open" switched off** in [Settings](dashboard/settings.md#rsvp-page): guests see **RSVPs Are Closed** instead of the form.
-- **After the RSVP deadline** set in Settings: the form shows, but sending it gives the message "The RSVP deadline has passed".
+- **Before the RSVP deadline** set in Settings, the page says when to reply by. **After it**, the page shows **RSVPs Are Closed** with the deadline and a link to your contact page, instead of the form.
 - **While the site is hidden**: guests see the [Under Maintenance](site/under-maintenance.md) page, so they can't RSVP either.

@@ -14,7 +14,8 @@ export class SeatingService {
   findAllTables() {
     return this.prisma.seatingTable.findMany({
       orderBy: [{ tableNumber: { sort: 'asc', nulls: 'last' } }, { name: 'asc' }],
-      include: { assignments: { include: { guest: { include: { plusOneOf: PARTY_LINK } } } } },
+      // Each seated guest's answer, so the Seating page can count people and flag anyone who declined.
+      include: { assignments: { include: { guest: { include: { plusOneOf: PARTY_LINK, rsvp: { select: { status: true, attendeeCount: true } } } } } } },
     });
   }
 

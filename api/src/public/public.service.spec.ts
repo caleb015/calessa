@@ -93,6 +93,7 @@ describe('PublicService', () => {
       expect(result).toHaveProperty('heroImageHeight');
       expect(result).toHaveProperty('welcomeImageUrl');
       expect(result).toHaveProperty('rsvpHeading');
+      expect(result).toHaveProperty('rsvpDeadline'); // shown on the RSVP page
       ['fontHeading', 'fontHeadingUrl', 'fontBody', 'fontBodyUrl', 'fontAccent', 'fontAccentUrl', 'fontHero', 'fontHeroUrl', 'heroTextAlign', 'heroTextOffset', 'heroMobileImageUrl', 'heroMobileImageOffsetY', 'heroTextOffsetY', 'heroMobileTextOffsetY'].forEach(k => expect(result).toHaveProperty(k));
       expect(result).toHaveProperty('rsvpBannerImageUrl');
       expect(result).toHaveProperty('rsvpBackgroundImageUrl');
@@ -104,7 +105,6 @@ describe('PublicService', () => {
       expect(result).toHaveProperty('themeOverlayText');
       expect(result).toHaveProperty('themeOverlayScrim');
       expect(result).not.toHaveProperty('id');
-      expect(result).not.toHaveProperty('rsvpDeadline');
       expect(result).not.toHaveProperty('createdAt');
       expect(result).not.toHaveProperty('updatedAt');
     });

@@ -545,6 +545,74 @@ describe('RSVP (e2e)', () => {
     });
   });
 
+  describe('Invitation codes in any case', () => {
+    const ids = { upper: '', lower: '' };
+    const clean = () => prisma.guest.deleteMany({ where: { invitationCode: { in: ['CASEE2E1', 'casee2e2', 'CASEE2E2'] } } });
+    beforeAll(async () => {
+      await clean();
+      ids.upper = (await prisma.guest.create({ data: { primaryName: 'E2E Upper', invitationCode: 'CASEE2E1' } })).id;
+      // A custom code typed in lower case on the dashboard, next to one that differs only in case.
+      ids.lower = (await prisma.guest.create({ data: { primaryName: 'E2E Lower', invitationCode: 'casee2e2' } })).id;
+      await prisma.guest.create({ data: { primaryName: 'E2E Upper Twin', invitationCode: 'CASEE2E2' } });
+    });
+    afterAll(clean);
+    const nameFor = async (code: string) =>
+      ((await request(app.getHttpServer()).get(`/public/rsvp/${encodeURIComponent(code)}`).expect(200)).body as { primaryName: string }).primaryName;
+
+    it('finds the invitation from a link typed in lower or mixed case, or with spaces around it', async () => {
+      expect(await nameFor('casee2e1')).toBe('E2E Upper');
+      expect(await nameFor('CaSeE2e1')).toBe('E2E Upper');
+      expect(await nameFor(' CASEE2E1 ')).toBe('E2E Upper');
+    });
+
+    it('prefers an exact match when two codes differ only in case', async () => {
+      expect(await nameFor('casee2e2')).toBe('E2E Lower');
+      expect(await nameFor('CASEE2E2')).toBe('E2E Upper Twin');
+    });
+
+    it('saves an RSVP sent with the code in lower case, for the right guest', async () => {
+      await request(app.getHttpServer()).post('/public/rsvp/casee2e1').send({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.upper } })).toMatchObject({ status: 'DECLINED' });
+    });
+
+    it('still says not found for a code nobody has', async () => {
+      await request(app.getHttpServer()).get('/public/rsvp/nosuchcode').expect(404);
+      await request(app.getHttpServer()).post('/public/rsvp/nosuchcode').send({ status: 'DECLINED', attendeeCount: 0 }).expect(404);
+    });
+  });
+
+  describe('Contact details given on an RSVP', () => {
+    const clean = () => prisma.guest.deleteMany({ where: { invitationCode: { startsWith: 'CONTACTE2E' } } });
+    beforeEach(clean);
+    afterAll(clean);
+    const guest = (n: number, data: object = {}) => prisma.guest.create({ data: { primaryName: `E2E Contact ${n}`, invitationCode: `CONTACTE2E${n}`, ...data } });
+    const reply = (n: number, body: object) =>
+      request(app.getHttpServer()).post(`/public/rsvp/CONTACTE2E${n}`).send({ status: 'ATTENDING', attendeeCount: 1, ...body }).expect(201);
+
+    it("fill an empty email and phone on the guest's profile, so invitations can be sent", async () => {
+      const g = await guest(1);
+      await reply(1, { email: ' new@example.com ', phone: '0917 000 0000' });
+      expect(await prisma.guest.findUnique({ where: { id: g.id } })).toMatchObject({ email: 'new@example.com', phone: '0917 000 0000' });
+    });
+
+    it('never overwrite what the couple entered', async () => {
+      const g = await guest(2, { email: 'mine@example.com', phone: '0918 111 1111' });
+      await reply(2, { email: 'other@example.com', phone: '0917 000 0000' });
+      expect(await prisma.guest.findUnique({ where: { id: g.id } })).toMatchObject({ email: 'mine@example.com', phone: '0918 111 1111' });
+      // The RSVP keeps what the guest typed.
+      expect(await prisma.rsvp.findUnique({ where: { guestId: g.id } })).toMatchObject({ email: 'other@example.com', phone: '0917 000 0000' });
+    });
+
+    it('fill only the empty one, and leave the profile alone when nothing is given', async () => {
+      const g = await guest(3, { email: 'mine@example.com' });
+      await reply(3, { email: 'other@example.com', phone: '0917 000 0000' });
+      expect(await prisma.guest.findUnique({ where: { id: g.id } })).toMatchObject({ email: 'mine@example.com', phone: '0917 000 0000' });
+      const h = await guest(4);
+      await request(app.getHttpServer()).post('/public/rsvp/CONTACTE2E4').send({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      expect(await prisma.guest.findUnique({ where: { id: h.id } })).toMatchObject({ email: null, phone: null });
+    });
+  });
+
   describe('Declining without an email', () => {
     const CODES = { host: 'NOMAILE2E1', plus: 'NOMAILE2E2' };
     const ids = { host: '', plus: '' };

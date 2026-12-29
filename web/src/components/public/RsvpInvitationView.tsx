@@ -8,6 +8,7 @@ import type { WeddingDetails } from '@/lib/weddingDetails';
 import type { RsvpGuest, WeddingSettings } from '@/types/api';
 import { useEffect } from 'react';
 import { forgetInvitationCode, rememberInvitationCode } from '@/lib/invitationCode';
+import { deadlinePassed, formatDeadline } from '@/lib/details';
 
 interface Props {
   code: string;
@@ -46,6 +47,19 @@ export default function RsvpInvitationView({ code, guest, settings, onReset, det
     );
   }
 
+  const deadline = settings?.rsvpDeadline ?? null;
+  if (deadline && deadlinePassed(deadline)) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-24 text-center">
+        <h1 className="font-serif text-3xl mb-4">RSVPs Are Closed</h1>
+        <p className="text-[var(--muted)]">
+          The deadline to reply was {formatDeadline(deadline)}. If your plans have changed,{' '}
+          <Link href="/contact" className="underline underline-offset-2 hover:text-[var(--foreground)]">please contact us</Link>.
+        </p>
+      </div>
+    );
+  }
+
   if (settings && !settings.isRsvpEnabled) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 text-center">
@@ -62,6 +76,9 @@ export default function RsvpInvitationView({ code, guest, settings, onReset, det
       <div className="text-center mb-10">
         <p className="text-xs uppercase tracking-[0.3em] text-[var(--muted)] mb-3">Your Invitation</p>
         <h1 className="font-serif text-4xl text-balance">Hello, {partyGreeting(guest)}!</h1>
+        {deadline && (
+          <p className="mt-3 text-sm text-[var(--muted)]">Please reply by {formatDeadline(deadline)}.</p>
+        )}
         {guest.rsvp && (
           <p className="mt-3 text-sm text-[var(--muted)]">
             You have already submitted an RSVP. You may update it below.
