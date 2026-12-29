@@ -42,6 +42,8 @@ The Settings toggle is saved and returned by `/public/settings`, but no guestboo
 
 ## Smaller things
 
+- A guest with an **allowed party size above 1** who also names a plus one can be counted twice in the Expected Headcount: their own "Number of guests" may already include the plus one, who now also has their own RSVP of 1. Party size and "Plus-one allowed" are two ways of saying the same thing; avoid setting both. None of the live guests had both when this was written (2026-12-29).
+
 - Meal preferences are free text, so the Overview counts "Chicken" and "chicken" separately.
 - The link preview picture is a fixed file (`web/public/images/link-preview.jpg`) and doesn't follow the hero photo setting.
 - Invitation emails are sent one at a time, with no record of what was sent.

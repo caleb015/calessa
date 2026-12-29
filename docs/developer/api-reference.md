@@ -28,7 +28,7 @@ Base URL: `https://api.raissaandcaleb.com` in production, `http://localhost:3001
 | POST | `/public/gallery-uploads/verify` | Checks an invitation code before a guest uploads photos |
 | POST | `/public/gallery-uploads/signature` | A Cloudinary upload signature for a guest, by code |
 | POST | `/public/gallery-uploads` | Records a guest's uploaded photos (after verifying each with Cloudinary) |
-| GET | `/public/rsvp/:code` | The guest for that code, with minimal fields only, their RSVP, and their household (plus ones with their answers) |
+| GET | `/public/rsvp/:code` | The guest for that code, with minimal fields only, their RSVP, and their household (plus ones with their answers, and `addedByYou` for each) |
 | POST | `/public/rsvp/:code` | Submits or updates the RSVP, optionally with `household` answers |
 
 Content, RSVP and upload routes return **503** "The website is not currently available" while the site is hidden, unless previewing.
@@ -44,7 +44,13 @@ Body: `SubmitRsvpDto` with `status`, `attendeeCount`, `email` (trimmed; required
 | 400 "Please enter a valid email address" | The email is missing while the guest or any `household` answer is `ATTENDING` or `MAYBE` (`someoneComing()` in `submit-rsvp.dto.ts`), or an email is given that isn't valid. When everyone in the submission declines, the email may be blank or left out. A blank email counts as not given (`blankToUndefined()`), so it never clears an email already saved on the RSVP. |
 | 400 | Maybe isn't allowed; attending with fewer than 1 attendee; `attendeeCount` is over `allowedPartySize`; a plus-one name is given without `plusOneAllowed`; a household member isn't in this guest's party, or is answered twice |
 
-The guest's RSVP and the household answers are saved in one transaction. Household members get `attendeeCount` 1, or 0 when declined. Household members not included keep their current answer.
+**Plus-one name**: when `plusOneName` is given and the guest is `ATTENDING` or `MAYBE`, `plusOneFromName()` (`api/src/rsvp/plus-one-from-name.ts`) creates a `Guest` with `plusOneOfId` = the guest, the guest's `group`, a new invitation code, and an RSVP with the guest's status and `attendeeCount` 1. Nobody is added when someone on the guest's invitation already has that name (case and spaces ignored), so resubmitting is safe. `plusOneName` is still stored on the guest's own RSVP.
+
+The new guest gets `addedById` = the guest. **Added guests follow the guest who added them** (`followTheGuestWhoAdded()`, same file): when the guest's status becomes `DECLINED`, every guest with their `addedById` is upserted to `DECLINED` (attendeeCount 0), overriding any `household` answer for them; when it changes from `DECLINED` to `ATTENDING` or `MAYBE`, they get that status (attendeeCount 1) unless this submission answers for them. Other changes leave them alone.
+
+**One per guest**: once a guest has any guest with their `addedById`, a `plusOneName` that isn't already on their invitation is refused with 400 "You've already added a plus one. To change who you're bringing, please contact us." and nothing is saved. The same name again is fine (nothing to add). `PATCH /admin/guests/:id` with a `plusOneOfId` different from the guest's `addedById` clears `addedById`, so a guest the couple unlinks or moves stops following.
+
+The guest's RSVP, the household answers, any new plus one and the follow-up changes are saved in one transaction. Household members get `attendeeCount` 1, or 0 when declined. Household members not included keep their current answer.
 
 ## Admin: guests and RSVPs
 
@@ -59,7 +65,7 @@ The guest's RSVP and the household answers are saved in one transaction. Househo
 | DELETE | `/admin/guests/:id` | Cascades to RSVP and seat; plus ones and photos are kept |
 | GET | `/admin/rsvps` | All RSVPs with their guest and `plusOneOf` |
 | GET | `/admin/rsvps/:id` | |
-| PATCH | `/admin/rsvps/:id` | `AdminUpdateRsvpDto`. Blank fields clear. |
+| PATCH | `/admin/rsvps/:id` | `AdminUpdateRsvpDto`. Blank fields clear. Applies the same follow rule to guests this guest added, in one transaction, and returns the RSVP plus `alsoUpdated: [{ id, primaryName, status }]`. |
 | DELETE | `/admin/rsvps/:id` | |
 | GET | `/admin/summary` | Overview numbers, meal counts, 10 most recent RSVPs |
 | GET | `/admin/export/guests.csv` | Guest list CSV |

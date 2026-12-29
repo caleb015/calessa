@@ -12,7 +12,7 @@
 | `confirmed` / `declined` / `maybe` | Guests whose RSVP has that status |
 | `pending` | Guests with no RSVP or a `PENDING` one |
 | `totalHeadcount` | Sum of `attendeeCount` over `ATTENDING` RSVPs |
-| `plusOneCount` | RSVPs with a `plusOneName` |
+| `plusOneCount` | RSVPs with a `plusOneName` (each of those plus ones is also a `Guest` with their own RSVP, counted in the other numbers) |
 | `allergyCount` | RSVPs with `dietaryRestrictions` |
 | `mealCounts` | Count per exact `mealPreference` string |
 | `recentRsvps` | The latest 10 by `submittedAt` |

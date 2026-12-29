@@ -11,7 +11,7 @@ Two tabs:
 | Action | Call |
 |---|---|
 | Load | `GET /admin/rsvps` (with guest and `plusOneOf`), `GET /admin/settings` for `allowMaybe` |
-| Edit status (pencil) | `PATCH /admin/rsvps/:id` `{ status, attendeeCount }` |
+| Edit status (pencil) | `PATCH /admin/rsvps/:id` `{ status, attendeeCount }`. If the reply's `alsoUpdated` is not empty, a dismissible blue message names them (`alsoUpdatedMessage()` in `web/src/lib/followers.ts`). |
 | Delete | `DELETE /admin/rsvps/:id`, after a confirm |
 | Export CSV | link to `GET /admin/export/rsvps.csv` |
 
@@ -25,4 +25,4 @@ Two tabs:
 
 `components/dashboard/InviteEmailEditor.tsx`. See [Invitation email](../../email.md).
 
-**Tests**: `InviteEmailEditor.test.tsx`, `partyAroundDashboard.test.tsx`; API `rsvp.e2e-spec.ts`, `invite-email.e2e-spec.ts`, `admin.e2e-spec.ts`.
+**Tests**: `InviteEmailEditor.test.tsx`, `partyAroundDashboard.test.tsx`, `followers.test.tsx`; API `rsvp.e2e-spec.ts`, `invite-email.e2e-spec.ts`, `admin.e2e-spec.ts`.

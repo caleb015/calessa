@@ -12,7 +12,7 @@ Every reply guests have sent. The second tab, **Invitation Email**, is covered i
 
 ## Changing or deleting a reply
 
-- **Pencil**: change the status, then press **Save**. To change anything else, open the guest's [profile](guest-profile.md) → **RSVP Details**.
+- **Pencil**: change the status, then press **Save**. If the guest added a plus one on their RSVP, changing them to Declined (or back from Declined) changes that plus one too, and a message says who. See [Plus ones and parties](plus-ones-and-parties.md#plus-ones-guests-add-themselves). To change anything else, open the guest's [profile](guest-profile.md) → **RSVP Details**.
 - **Bin**: deletes the reply, after asking. The guest stays on the list and goes back to PENDING, and they can reply again with their link.
 
 ## Download

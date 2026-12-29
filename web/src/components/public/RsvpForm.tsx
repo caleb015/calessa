@@ -16,6 +16,9 @@ type Status = 'ATTENDING' | 'DECLINED' | 'MAYBE';
 /** An answer for someone in the guest's party; no status means "let them answer themselves". */
 interface PartyAnswer { status: Status | null; dietaryRestrictions: string }
 
+/** Names match ignoring case and extra spaces, as the API does. */
+const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 const partyAnswer = (m: HouseholdMember): PartyAnswer => ({
   status: m.rsvp && m.rsvp.status !== 'PENDING' ? m.rsvp.status : null,
   dietaryRestrictions: m.rsvp?.dietaryRestrictions ?? '',
@@ -28,14 +31,31 @@ export default function RsvpForm({ code, guest, settings }: Props) {
   const [attendeeCount, setAttendeeCount] = useState(existing?.attendeeCount ?? 1);
   const [email, setEmail] = useState(existing?.email ?? guest.email ?? '');
   const [phone, setPhone] = useState(existing?.phone ?? guest.phone ?? '');
-  const [plusOneName, setPlusOneName] = useState(existing?.plusOneName ?? '');
   const [mealPreference, setMealPreference] = useState(existing?.mealPreference ?? '');
   const [dietaryRestrictions, setDietaryRestrictions] = useState(existing?.dietaryRestrictions ?? '');
   const [message, setMessage] = useState(existing?.message ?? '');
   const [songRequest, setSongRequest] = useState(existing?.songRequest ?? '');
   const household = guest.household ?? [];
-  const [party, setParty] = useState<Record<string, PartyAnswer>>(() => Object.fromEntries(household.map(m => [m.id, partyAnswer(m)])));
+  // A plus-one name they gave before is now a guest on their invitation (listed below), so don't offer it again.
+  const [plusOneName, setPlusOneName] = useState(() => {
+    const name = existing?.plusOneName ?? '';
+    return household.some(m => sameName(m.primaryName) === sameName(name)) ? '' : name;
+  });
+  // People this guest added on their RSVP follow their answer: declined while the guest declines.
+  const followers = household.filter(m => m.addedByYou);
+  const [party, setParty] = useState<Record<string, PartyAnswer>>(() => Object.fromEntries(household.map(m => {
+    const answer = partyAnswer(m);
+    return [m.id, m.addedByYou && existing?.status === 'DECLINED' ? { ...answer, status: 'DECLINED' as Status } : answer];
+  })));
   const setPartyAnswer = (id: string, change: Partial<PartyAnswer>) => setParty(p => ({ ...p, [id]: { ...p[id], ...change } }));
+
+  /** Choosing their own answer: people they added are declined with them, and come back with them. */
+  const chooseStatus = (next: Status) => {
+    if (followers.length && (next === 'DECLINED' || status === 'DECLINED')) {
+      setParty(p => ({ ...p, ...Object.fromEntries(followers.map(m => [m.id, { ...p[m.id], status: next }])) }));
+    }
+    setStatus(next);
+  };
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -124,7 +144,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
             <button
               key={s}
               type="button"
-              onClick={() => setStatus(s)}
+              onClick={() => chooseStatus(s)}
               className={`px-5 py-2 text-sm border transition-colors ${
                 status === s
                   ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
@@ -147,6 +167,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
           <ul aria-label="Your party" className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
             {household.map(m => {
               const a = party[m.id];
+              const locked = Boolean(m.addedByYou) && status === 'DECLINED';
               return (
                 <li key={m.id} className="py-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -157,8 +178,9 @@ export default function RsvpForm({ code, guest, settings }: Props) {
                           key={s}
                           type="button"
                           aria-pressed={a?.status === s}
+                          disabled={locked}
                           onClick={() => setPartyAnswer(m.id, { status: a?.status === s ? null : s })}
-                          className={`px-3 py-1.5 text-xs border transition-colors ${
+                          className={`px-3 py-1.5 text-xs border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                             a?.status === s
                               ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
                               : 'border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent)]'
@@ -169,6 +191,9 @@ export default function RsvpForm({ code, guest, settings }: Props) {
                       ))}
                     </div>
                   </div>
+                  {locked && (
+                    <p className="text-xs text-[var(--muted)]">{m.primaryName} was added by you, so they follow your answer.</p>
+                  )}
                   {comes(a?.status ?? null) && (
                     <input
                       type="text"
@@ -203,10 +228,18 @@ export default function RsvpForm({ code, guest, settings }: Props) {
       )}
 
       {/* Plus one */}
-      {isAttending && guest.plusOneAllowed && (
+      {isAttending && guest.plusOneAllowed && followers.length > 0 && (
+        // One plus one per guest from this form; they're listed above, under "Also on your invitation".
+        <p className="text-sm text-[var(--muted)]">
+          {followers.map(m => m.primaryName).join(' & ')} {followers.length === 1 ? 'is' : 'are'} on your invitation. To change who you&apos;re bringing,{' '}
+          <Link href="/contact" className="underline underline-offset-2 hover:text-[var(--foreground)]">contact us</Link>.
+        </p>
+      )}
+      {isAttending && guest.plusOneAllowed && followers.length === 0 && (
         <div>
           <label className={labelClass}>Plus-one name (optional)</label>
-          <input type="text" value={plusOneName} onChange={e => setPlusOneName(e.target.value)} className={inputClass} placeholder="Guest name" />
+          <input type="text" aria-label="Plus-one name" value={plusOneName} onChange={e => setPlusOneName(e.target.value)} className={inputClass} placeholder="Guest name" />
+          <p className="text-xs text-[var(--muted)] mt-1.5">We&apos;ll add them to your invitation, so you can answer for them here next time.</p>
         </div>
       )}
 

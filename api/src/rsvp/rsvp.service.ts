@@ -10,6 +10,7 @@ import { SubmitRsvpDto } from './dto/submit-rsvp.dto';
 import { AdminUpdateRsvpDto } from './dto/admin-update-rsvp.dto';
 import { RsvpStatus } from '@prisma/client';
 import { findHousehold } from '../guests/party';
+import { followTheGuestWhoAdded, plusOneFromName } from './plus-one-from-name';
 
 const SINGLETON_SETTINGS_ID = 'singleton';
 
@@ -43,7 +44,9 @@ export class RsvpService {
       },
     });
     if (!guest) throw new NotFoundException('Invitation code not found');
-    return { ...guest, household: await this.householdOf(guest.id) };
+    // For each person on the invitation, only whether this guest added them (so their answer follows).
+    const household = (await this.householdOf(guest.id)).map(({ addedById, ...m }) => ({ ...m, addedByYou: addedById === guest.id }));
+    return { ...guest, household };
   }
 
   /** The guest's party, whom they can answer for from their link. */
@@ -102,10 +105,20 @@ export class RsvpService {
       update: { ...answer, updatedAt: new Date() },
       create: { guestId: guest.id, ...answer },
     });
-    if (!household.length) return own;
+    const members = await this.householdOf(guest.id);
+
+    // A plus-one name typed on the form becomes a real guest on the list (once).
+    const newPlusOne = await plusOneFromName(this.prisma, guest, answer.status, answer.plusOneName, members);
+
+    // Guests this guest added follow their answer (declining declines them too).
+    const follow = await followTheGuestWhoAdded(
+      this.prisma, guest.id, guest.rsvp?.status, answer.status, new Set(household.map(h => h.guestId)),
+    );
+    const followed = new Set(follow.changed.map(g => g.id));
+    if (!household.length && !newPlusOne && !follow.saves.length) return own;
 
     // Answers for the guest's plus ones: each must be in this guest's party, answered at most once.
-    const party = new Set((await this.householdOf(guest.id)).map(g => g.id));
+    const party = new Set(members.map(g => g.id));
     const answered = new Set<string>();
     for (const h of household) {
       if (!party.has(h.guestId) || answered.has(h.guestId)) {
@@ -118,7 +131,8 @@ export class RsvpService {
     }
     const [saved] = await this.prisma.$transaction([
       own,
-      ...household.map(({ guestId, status, dietaryRestrictions }) => {
+      // An answer for someone who follows the guest is replaced by the guest's own (below).
+      ...household.filter(h => !followed.has(h.guestId)).map(({ guestId, status, dietaryRestrictions }) => {
         const fields = { status, attendeeCount: status === RsvpStatus.DECLINED ? 0 : 1, dietaryRestrictions };
         return this.prisma.rsvp.upsert({
           where: { guestId },
@@ -126,6 +140,8 @@ export class RsvpService {
           create: { guestId, ...fields },
         });
       }),
+      ...(newPlusOne ? [this.prisma.guest.create(newPlusOne)] : []),
+      ...follow.saves,
     ]);
     return saved;
   }
@@ -148,9 +164,18 @@ export class RsvpService {
     return rsvp;
   }
 
+  /**
+   * Saves an admin's edit. Guests this guest added follow a change of answer (as on the RSVP page), and
+   * the reply lists them in `alsoUpdated` so the dashboard can say so.
+   */
   async update(id: string, dto: AdminUpdateRsvpDto) {
-    await this.findOne(id);
-    return this.prisma.rsvp.update({ where: { id }, data: dto });
+    const rsvp = await this.findOne(id);
+    const follow = await followTheGuestWhoAdded(this.prisma, rsvp.guestId, rsvp.status, dto.status);
+    const [saved] = await this.prisma.$transaction([
+      this.prisma.rsvp.update({ where: { id }, data: dto }),
+      ...follow.saves,
+    ]);
+    return { ...saved, alsoUpdated: follow.changed };
   }
 
   async remove(id: string) {

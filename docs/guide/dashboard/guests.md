@@ -49,7 +49,7 @@ Press **Add Guest**:
 - **Party size**: how many people their reply can include. It defaults to 1.
 - **Party name**: how their RSVP page greets them, such as "The Reyes Family". Leave it blank to greet everyone by name.
 - **Plus one of**: pick a guest if this person is coming with someone already on the list.
-- **Plus-one allowed**: their RSVP form asks for a plus-one's name.
+- **Plus-one allowed**: their RSVP form asks for a plus-one's name. When they give one, that person is added to the guest list as their plus one.
 - **Requires meal selection**: their RSVP form asks them to choose a meal (if meal preference is on in [Settings](settings.md#rsvp-page)).
 
 They get an invitation code straight away.

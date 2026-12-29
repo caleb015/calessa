@@ -144,6 +144,37 @@ describe('GuestsService', () => {
       await expect(service.update('bad-id', { primaryName: 'X' })).rejects.toThrow(NotFoundException);
     });
 
+    describe('for a guest someone added on their RSVP', () => {
+      const ben = { ...mockGuest, id: 'ben', plusOneOfId: 'nico', addedById: 'nico' };
+      const dataSent = (): unknown => (mockPrisma.guest.update.mock.calls.at(-1) as [{ data: unknown }])[0].data;
+      beforeEach(() => {
+        mockPrisma.guest.update.mockReset().mockResolvedValue(ben);
+        mockPrisma.guest.findUnique.mockReset().mockImplementation(({ where }: { where: { id?: string } }) =>
+          Promise.resolve(where.id === 'ben' ? ben : where.id ? { id: where.id, plusOneOfId: null } : null));
+      });
+
+      it('stops them following that guest when they are unlinked or moved to someone else', async () => {
+        await service.update('ben', { plusOneOfId: null });
+        expect(dataSent()).toEqual({ plusOneOfId: null, addedById: null });
+        await service.update('ben', { plusOneOfId: 'ana' });
+        expect(dataSent()).toEqual({ plusOneOfId: 'ana', addedById: null });
+      });
+
+      it('keeps them following when "Plus one of" is saved unchanged, or not sent', async () => {
+        await service.update('ben', { plusOneOfId: 'nico', notes: 'Vegetarian' });
+        expect(dataSent()).toEqual({ plusOneOfId: 'nico', notes: 'Vegetarian' });
+        await service.update('ben', { primaryName: 'Ben Lim' });
+        expect(dataSent()).toEqual({ primaryName: 'Ben Lim' });
+      });
+
+      it('changes nothing about following for guests nobody added', async () => {
+        mockPrisma.guest.findUnique.mockImplementation(({ where }: { where: { id?: string } }) =>
+          Promise.resolve(where.id === 'kim' ? { ...mockGuest, id: 'kim', addedById: null } : where.id ? { id: where.id, plusOneOfId: null } : null));
+        await service.update('kim', { plusOneOfId: null });
+        expect(dataSent()).toEqual({ plusOneOfId: null });
+      });
+    });
+
     it('throws ConflictException when new invitation code belongs to another guest', async () => {
       const otherGuest = { ...mockGuest, id: 'guest-2' };
       mockPrisma.guest.findUnique

@@ -5,6 +5,7 @@ import { adminApi } from '@/lib/adminApi';
 import { RxPencil1, RxTrash } from 'react-icons/rx';
 import InviteEmailEditor from '@/components/dashboard/InviteEmailEditor';
 import { partyLabel } from '@/lib/plusOnes';
+import { alsoUpdatedMessage } from '@/lib/followers';
 
 interface Rsvp {
   id: string;
@@ -37,6 +38,7 @@ export default function RsvpsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Rsvp>>({});
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [tab, setTab] = useState<'responses' | 'invite'>('responses');
 
@@ -64,7 +66,8 @@ export default function RsvpsPage() {
   const handleSaveEdit = async () => {
     if (!editingId) return;
     setSaving(true);
-    await adminApi.updateRsvp(editingId, editForm);
+    const result = await adminApi.updateRsvp(editingId, editForm);
+    setNotice(alsoUpdatedMessage(result));
     setSaving(false);
     setEditingId(null);
     load();
@@ -86,6 +89,13 @@ export default function RsvpsPage() {
           Export CSV
         </a>}
       </div>
+
+      {notice && (
+        <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-xs text-blue-700 underline underline-offset-2">Dismiss</button>
+        </div>
+      )}
 
       <div className="flex gap-1 mb-6 border-b border-gray-200">
         {([['responses', 'Responses'], ['invite', 'Invitation Email']] as const).map(([key, label]) => (
@@ -168,10 +178,10 @@ export default function RsvpsPage() {
                         </>
                       ) : (
                         <>
-                          <button onClick={() => { setEditingId(rsvp.id); setEditForm({ status: rsvp.status, attendeeCount: rsvp.attendeeCount }); }} className="text-gray-400 hover:text-gray-700">
+                          <button onClick={() => { setEditingId(rsvp.id); setEditForm({ status: rsvp.status, attendeeCount: rsvp.attendeeCount }); }} aria-label="Edit RSVP" className="text-gray-400 hover:text-gray-700">
                             <RxPencil1 size={14} />
                           </button>
-                          <button onClick={() => handleDelete(rsvp.id)} className="text-gray-400 hover:text-red-500">
+                          <button onClick={() => handleDelete(rsvp.id)} aria-label="Delete RSVP" className="text-gray-400 hover:text-red-500">
                             <RxTrash size={14} />
                           </button>
                         </>

@@ -162,6 +162,8 @@ export interface HouseholdMember {
   id: string;
   primaryName: string;
   rsvp: { status: RsvpRecord['status']; dietaryRestrictions: string | null } | null;
+  /** This guest added them by naming them as their plus one, so their answer follows this guest's. */
+  addedByYou?: boolean;
 }
 
 export interface RsvpRecord {

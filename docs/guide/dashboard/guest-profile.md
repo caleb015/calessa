@@ -25,9 +25,13 @@ The guests coming as this guest's plus one. Each has their own code and RSVP, sh
 - **Add someone already on the guest list**: pick from the list. Only guests who can be linked are offered.
 - **Or add someone new**: type a name and press **Add**. It creates a new guest in the same group, already linked.
 
+## Added by
+
+A guest who was named as a plus one on someone's RSVP form says **Added by …** under their name. Their answer follows that guest's: see [Plus ones and parties](plus-ones-and-parties.md#plus-ones-guests-add-themselves).
+
 ## RSVP Details
 
-Their answers, once they've replied: status, attendee count, email, phone, plus-one name, meal, dietary restrictions, song request and message. You can correct any of these and press **Save RSVP**. When they submitted and last updated are shown underneath.
+Their answers, once they've replied: status, attendee count, email, phone, plus-one name (the name they typed; the person themselves is in the **Plus ones** card), meal, dietary restrictions, song request and message. You can correct any of these and press **Save RSVP**. If this guest added plus ones on their RSVP, declining them (or changing back from declined) changes those plus ones too, and a message says who. When they submitted and last updated are shown underneath.
 
 Until they reply, this says "This guest hasn't submitted an RSVP yet." You can't fill one in for them before that.
 

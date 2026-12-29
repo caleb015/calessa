@@ -31,7 +31,7 @@ If they've replied before, a line tells them they can update their answer, and t
 | **Will you attend?** (Joyfully Accept, Regretfully Decline, and Maybe if you allow it) | Always |
 | **Also on your invitation** | When they have [plus ones](dashboard/plus-ones-and-parties.md). They can answer for each one, and add dietary needs. Anyone left blank can answer later with their own link. |
 | **Number of guests** | When attending, and their allowed party size is more than 1 |
-| **Plus-one name** | When attending, and "Plus-one allowed" is ticked for them |
+| **Plus-one name** | When attending, and "Plus-one allowed" is ticked for them. Optional. The person they name is **added to your guest list** as their plus one, marked attending, so you can seat them and they appear everywhere other guests do. Next time the guest opens their link, their plus one is listed under "Also on your invitation". If the guest declines, that plus one is declined with them (see [Plus ones and parties](dashboard/plus-ones-and-parties.md#plus-ones-guests-add-themselves)). Each guest can add **one** plus one this way; after that the box is replaced by a note asking them to contact you to change it. |
 | **Email address** (required) | When they, or anyone they answer for, is coming. It's filled in for them if you've saved their email. If nobody on the invitation is coming, the box is hidden and they can decline without an email. |
 | **Phone number** | When they, or anyone they answer for, is coming. Optional. |
 | **Meal preference** (required) | When attending, "Requires meal selection" is ticked for them, and meal preference is switched on in [Settings](dashboard/settings.md#rsvp-page) |

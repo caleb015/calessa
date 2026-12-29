@@ -79,6 +79,12 @@ Sometimes the couple asks for data to be removed, such as test guests. Then:
    ```
 4. Check related tables afterwards. Deleting guests cascades to `Rsvp` and `SeatingAssignment`, and sets `GalleryImage.guestId` to null; photos are kept.
 
+## One-off data scripts
+
+A change that needs existing production rows filled in (never overwritten) gets a script in `api/scripts/` with a dry run by default. Write mode takes the count the dry run reported and rolls back if it no longer matches. Back up first, run the dry run against production, show the couple what it will add, then apply.
+
+- `scripts/backfill-plus-ones.ts`: creates plus-one guests for RSVPs saved with a `plusOneName` before names became guests. `npx tsx scripts/backfill-plus-ones.ts` (dry run), then `--apply=<count>`. Uses `DATABASE_PRISMA_URL`. Meant to run against production once, right after the deploy that made plus-one names become guests; running it again finds nothing to add.
+
 ## What deletes what
 
 | When you delete | Also deleted | Kept, unlinked |

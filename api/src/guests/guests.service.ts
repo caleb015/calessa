@@ -10,22 +10,11 @@ import { UpdateGuestDto } from './dto/update-guest.dto';
 import { BulkCreateGuestsDto } from './dto/bulk-create-guests.dto';
 import { BulkGuestRowDto } from './dto/bulk-guest-row.dto';
 import { findHousehold, partyGreeting } from './party';
-
-/** Names match ignoring case and extra spaces. */
-const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+import { sameName, uniqueInvitationCode } from './codes';
 
 /** What's shown about a linked guest (the guest they're a plus one of, or their plus ones). */
 const PLUS_ONE_SELECT = { id: true, primaryName: true } as const;
 const SEAT_SELECT = { seatLabel: true, table: { select: { id: true, tableNumber: true, name: true } } } as const;
-
-function generateCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-}
 
 @Injectable()
 export class GuestsService {
@@ -56,6 +45,8 @@ export class GuestsService {
         seatingAssignment: { include: { table: true } },
         plusOneOf: { select: PLUS_ONE_SELECT },
         plusOnes: { select: { ...PLUS_ONE_SELECT, rsvp: { select: { status: true } } }, orderBy: { primaryName: 'asc' } },
+        // Shown on their page: "Added by Nico Reyes on their RSVP".
+        addedBy: { select: PLUS_ONE_SELECT },
       },
     });
     if (!guest) throw new NotFoundException(`Guest ${id} not found`);
@@ -65,12 +56,7 @@ export class GuestsService {
   async create(dto: CreateGuestDto) {
     let code = dto.invitationCode;
     if (!code) {
-      for (let attempts = 0; attempts < 10; attempts++) {
-        const candidate = generateCode();
-        const existing = await this.prisma.guest.findUnique({ where: { invitationCode: candidate } });
-        if (!existing) { code = candidate; break; }
-      }
-      if (!code) throw new ConflictException('Could not generate a unique invitation code, please try again');
+      code = await uniqueInvitationCode(this.prisma);
     } else {
       const existing = await this.prisma.guest.findUnique({ where: { invitationCode: code } });
       if (existing) throw new ConflictException(`Invitation code '${code}' is already in use`);
@@ -84,7 +70,7 @@ export class GuestsService {
   }
 
   async update(id: string, dto: UpdateGuestDto) {
-    await this.findOne(id);
+    const current = await this.findOne(id);
 
     if (dto.invitationCode) {
       const existing = await this.prisma.guest.findUnique({ where: { invitationCode: dto.invitationCode } });
@@ -95,7 +81,10 @@ export class GuestsService {
 
     if (dto.plusOneOfId) await this.assertCanBePlusOneOf(id, dto.plusOneOfId);
 
-    return this.prisma.guest.update({ where: { id }, data: dto });
+    // Making them someone else's plus one (or nobody's) means they no longer follow the guest who
+    // added them on their RSVP. Saving with the same "Plus one of" changes nothing.
+    const stopsFollowing = dto.plusOneOfId !== undefined && Boolean(current.addedById) && dto.plusOneOfId !== current.addedById;
+    return this.prisma.guest.update({ where: { id }, data: { ...dto, ...(stopsFollowing && { addedById: null }) } });
   }
 
   /**

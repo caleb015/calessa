@@ -71,14 +71,19 @@ describe('RsvpService', () => {
 
     it("lists the guest's party: their plus ones and their plus ones' plus ones", async () => {
       mockPrisma.guest.findUnique.mockResolvedValue(mockGuest);
-      const ella = { id: 'ella', primaryName: 'Ella', rsvp: null };
-      const theo = { id: 'theo', primaryName: 'Theo', rsvp: { status: RsvpStatus.ATTENDING, dietaryRestrictions: null } };
+      // Ella was added by this guest on their RSVP; Theo was added from the dashboard.
+      const ella = { id: 'ella', primaryName: 'Ella', rsvp: null, addedById: mockGuest.id };
+      const theo = { id: 'theo', primaryName: 'Theo', rsvp: { status: RsvpStatus.ATTENDING, dietaryRestrictions: null }, addedById: null };
       mockPrisma.guest.findMany
         .mockResolvedValueOnce([ella])
         .mockResolvedValueOnce([theo])
         .mockResolvedValueOnce([]);
       const result = await service.getByCode('TESTCODE');
-      expect(result.household).toEqual([ella, theo]);
+      // Only whether this guest added them, never who did.
+      expect(result.household).toEqual([
+        { id: 'ella', primaryName: 'Ella', rsvp: null, addedByYou: true },
+        { id: 'theo', primaryName: 'Theo', rsvp: theo.rsvp, addedByYou: false },
+      ]);
       expect(mockPrisma.guest.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { plusOneOfId: { in: ['ella'] } } }));
     });
 
@@ -319,6 +324,26 @@ describe('RsvpService', () => {
       mockPrisma.rsvp.update.mockResolvedValue({ ...mockRsvp, status: RsvpStatus.DECLINED });
       const result = await service.update('rsvp-1', { status: RsvpStatus.DECLINED });
       expect(result.status).toBe(RsvpStatus.DECLINED);
+      expect(result.alsoUpdated).toEqual([]);
+    });
+
+    it('declines the guests this guest added too, and says who', async () => {
+      mockPrisma.rsvp.findUnique.mockResolvedValue({ ...mockRsvp, status: RsvpStatus.ATTENDING });
+      mockPrisma.rsvp.update.mockResolvedValue({ ...mockRsvp, status: RsvpStatus.DECLINED });
+      mockPrisma.guest.findMany.mockResolvedValue([{ id: 'ben', primaryName: 'Ben Lim', rsvp: { status: RsvpStatus.ATTENDING } }]);
+      const result = await service.update('rsvp-1', { status: RsvpStatus.DECLINED });
+      expect(result.alsoUpdated).toEqual([{ id: 'ben', primaryName: 'Ben Lim', status: RsvpStatus.DECLINED }]);
+      expect(mockPrisma.rsvp.upsert).toHaveBeenCalledWith(expect.objectContaining({
+        where: { guestId: 'ben' }, update: expect.objectContaining({ status: RsvpStatus.DECLINED, attendeeCount: 0 }),
+      }));
+    });
+
+    it('leaves added guests alone when the answer is not changing', async () => {
+      mockPrisma.rsvp.findUnique.mockResolvedValue({ ...mockRsvp, status: RsvpStatus.ATTENDING });
+      mockPrisma.rsvp.update.mockResolvedValue(mockRsvp);
+      const result = await service.update('rsvp-1', { mealPreference: 'Fish' });
+      expect(result.alsoUpdated).toEqual([]);
+      expect(mockPrisma.guest.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ where: { addedById: expect.anything() } }));
     });
 
     it('throws NotFoundException when RSVP not found', async () => {

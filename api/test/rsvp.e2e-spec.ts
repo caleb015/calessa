@@ -272,8 +272,8 @@ describe('RSVP (e2e)', () => {
       await prisma.rsvp.create({ data: { guestId: ids.theo, status: 'DECLINED', attendeeCount: 0, email: 'theo@example.com', message: 'private' } });
       const res = await request(app.getHttpServer()).get(`/public/rsvp/${CODES.host}`).expect(200);
       expect(res.body.household).toEqual([
-        { id: ids.ella, primaryName: 'E2E Ella', rsvp: null },
-        { id: ids.theo, primaryName: 'E2E Theo', rsvp: { status: 'DECLINED', dietaryRestrictions: null } },
+        { id: ids.ella, primaryName: 'E2E Ella', rsvp: null, addedByYou: false },
+        { id: ids.theo, primaryName: 'E2E Theo', rsvp: { status: 'DECLINED', dietaryRestrictions: null }, addedByYou: false },
       ]);
       // A plus one's link shows only their own plus ones.
       const ella = await request(app.getHttpServer()).get(`/public/rsvp/${CODES.ella}`).expect(200);
@@ -338,6 +338,210 @@ describe('RSVP (e2e)', () => {
           .send({ status: 'ATTENDING', attendeeCount: 1, email: 'marco@example.com', household })
           .expect(400);
       }
+    });
+  });
+
+  describe('Plus-one names become guests', () => {
+    const PREFIX = 'PLUSNAME';
+    const ids = { host: '', other: '', ella: '' };
+    const clean = async () => {
+      await prisma.guest.deleteMany({ where: { plusOneOf: { invitationCode: { startsWith: PREFIX } } } });
+      await prisma.guest.deleteMany({ where: { invitationCode: { startsWith: PREFIX } } });
+    };
+    const submit = (code: string, body: object) => request(app.getHttpServer()).post(`/public/rsvp/${code}`).send(body);
+    const plusOnesOf = (id: string) =>
+      prisma.guest.findMany({ where: { plusOneOfId: id }, include: { rsvp: true }, orderBy: { primaryName: 'asc' } });
+
+    beforeEach(async () => {
+      await clean();
+      ids.host = (await prisma.guest.create({ data: { primaryName: 'E2E Nico', invitationCode: `${PREFIX}1`, plusOneAllowed: true, group: 'Friends' } })).id;
+      ids.other = (await prisma.guest.create({ data: { primaryName: 'E2E Olive', invitationCode: `${PREFIX}2`, plusOneAllowed: false } })).id;
+      ids.ella = (await prisma.guest.create({ data: { primaryName: 'E2E Ella Plus', invitationCode: `${PREFIX}3`, plusOneOfId: ids.other } })).id;
+    });
+    afterAll(clean);
+
+    it('adds the plus one to the guest list, linked to the guest, in their group, with their own code and an Attending answer', async () => {
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: ' Ben   Lim ' }).expect(201);
+      const [ben, ...rest] = await plusOnesOf(ids.host);
+      expect(rest).toHaveLength(0);
+      expect(ben).toMatchObject({ primaryName: 'Ben Lim', group: 'Friends', rsvp: { status: 'ATTENDING', attendeeCount: 1 } });
+      expect(ben.invitationCode).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+      // The name stays on the guest's own RSVP too (RSVPs page, CSV).
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ plusOneName: 'Ben   Lim' });
+
+      // They show up everywhere guests do: the guest list, and the guest's RSVP page.
+      const list = await request(app.getHttpServer()).get('/admin/guests').set('Authorization', token).expect(200);
+      expect((list.body as { id: string; plusOneOf: { id: string } | null }[]).find(g => g.id === ben.id)?.plusOneOf?.id).toBe(ids.host);
+      const page = await request(app.getHttpServer()).get(`/public/rsvp/${PREFIX}1`).expect(200);
+      expect((page.body as { household: { primaryName: string }[] }).household.map(m => m.primaryName)).toEqual(['Ben Lim']);
+      // And their own link works.
+      await request(app.getHttpServer()).get(`/public/rsvp/${ben.invitationCode}`).expect(200);
+    });
+
+    it('allows one plus one from the form: a different name later is refused, and nothing is saved', async () => {
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lin' }).expect(201);
+      const res = await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lim', message: 'Changed' }).expect(400);
+      expect((res.body as { message: string }).message).toBe("You've already added a plus one. To change who you're bringing, please contact us.");
+      expect((await plusOnesOf(ids.host)).map(g => g.primaryName)).toEqual(['Ben Lin']);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toMatchObject({ plusOneName: 'Ben Lin', message: null });
+      // Without a new name, their answer saves as usual.
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', message: 'Changed' }).expect(201);
+    });
+
+    it('still lets the couple add more plus ones from the dashboard', async () => {
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lim' }).expect(201);
+      await request(app.getHttpServer()).post('/admin/guests').set('Authorization', token).send({ primaryName: 'Cy Go', plusOneOfId: ids.host }).expect(201);
+      expect((await plusOnesOf(ids.host)).map(g => g.primaryName)).toEqual(['Ben Lim', 'Cy Go']);
+    });
+
+    it('never adds them twice when the guest submits again, whatever the case or spacing', async () => {
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lim' }).expect(201);
+      await submit(`${PREFIX}1`, { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'ben  lim' }).expect(201);
+      expect(await plusOnesOf(ids.host)).toHaveLength(1);
+    });
+
+    it("gives them a Maybe when the guest says Maybe", async () => {
+      await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { allowMaybe: true } });
+      try {
+        await submit(`${PREFIX}1`, { status: 'MAYBE', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lim' }).expect(201);
+        expect((await plusOnesOf(ids.host))[0].rsvp).toMatchObject({ status: 'MAYBE' });
+      } finally {
+        await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { allowMaybe: false } });
+      }
+    });
+
+    it('adds nobody when the guest declines', async () => {
+      await submit(`${PREFIX}1`, { status: 'DECLINED', attendeeCount: 0, plusOneName: 'Ben Lim' }).expect(201);
+      expect(await plusOnesOf(ids.host)).toHaveLength(0);
+    });
+
+    it('refuses a plus-one name when plus ones are not allowed, and adds nobody', async () => {
+      await submit(`${PREFIX}2`, { status: 'ATTENDING', attendeeCount: 1, email: 'olive@example.com', plusOneName: 'Someone' }).expect(400);
+      expect((await plusOnesOf(ids.other)).map(g => g.primaryName)).toEqual(['E2E Ella Plus']);
+    });
+
+    it('reuses someone already on the invitation with that name, leaving their answer alone', async () => {
+      await prisma.guest.update({ where: { id: ids.other }, data: { plusOneAllowed: true } });
+      await prisma.rsvp.create({ data: { guestId: ids.ella, status: 'DECLINED', attendeeCount: 0 } });
+      await submit(`${PREFIX}2`, { status: 'ATTENDING', attendeeCount: 1, email: 'olive@example.com', plusOneName: 'e2e ella plus' }).expect(201);
+      const plusOnes = await plusOnesOf(ids.other);
+      expect(plusOnes).toHaveLength(1);
+      expect(plusOnes[0].rsvp).toMatchObject({ status: 'DECLINED' });
+    });
+
+    it('saves answers for the rest of the party in the same go', async () => {
+      await prisma.guest.update({ where: { id: ids.other }, data: { plusOneAllowed: true } });
+      await submit(`${PREFIX}2`, {
+        status: 'ATTENDING', attendeeCount: 1, email: 'olive@example.com', plusOneName: 'Max Go',
+        household: [{ guestId: ids.ella, status: 'ATTENDING', dietaryRestrictions: 'Vegan' }],
+      }).expect(201);
+      const plusOnes = await plusOnesOf(ids.other);
+      expect(plusOnes.map(g => [g.primaryName, g.rsvp?.status])).toEqual([['E2E Ella Plus', 'ATTENDING'], ['Max Go', 'ATTENDING']]);
+      expect(plusOnes[0].rsvp?.dietaryRestrictions).toBe('Vegan');
+    });
+
+    it('adds nobody, and saves nothing, when another part of the answer is refused', async () => {
+      await submit(`${PREFIX}1`, {
+        status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com', plusOneName: 'Ben Lim',
+        household: [{ guestId: ids.ella, status: 'ATTENDING' }], // Ella isn't on Nico's invitation
+      }).expect(400);
+      expect(await plusOnesOf(ids.host)).toHaveLength(0);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.host } })).toBeNull();
+    });
+  });
+
+  describe('Guests added on an RSVP follow the guest who added them', () => {
+    const PREFIX = 'FOLLOWE2E';
+    const ids = { nico: '', ben: '', kim: '' };
+    const clean = async () => {
+      await prisma.guest.deleteMany({ where: { plusOneOf: { invitationCode: { startsWith: PREFIX } } } });
+      await prisma.guest.deleteMany({ where: { invitationCode: { startsWith: PREFIX } } });
+    };
+    const submit = (body: object) => request(app.getHttpServer()).post(`/public/rsvp/${PREFIX}1`).send(body);
+    const statusOf = async (guestId: string) => (await prisma.rsvp.findUnique({ where: { guestId } }))?.status;
+    const accept = { status: 'ATTENDING', attendeeCount: 1, email: 'nico@example.com' };
+
+    beforeEach(async () => {
+      await clean();
+      // Nico adds Ben on his RSVP. Kim is also Nico's plus one, but was added from the dashboard.
+      ids.nico = (await prisma.guest.create({ data: { primaryName: 'E2E Nico', invitationCode: `${PREFIX}1`, plusOneAllowed: true } })).id;
+      ids.kim = (await prisma.guest.create({ data: { primaryName: 'E2E Kim', invitationCode: `${PREFIX}2`, plusOneOfId: ids.nico } })).id;
+      await prisma.rsvp.create({ data: { guestId: ids.kim, status: 'ATTENDING', attendeeCount: 1 } });
+      await submit({ ...accept, plusOneName: 'E2E Ben' }).expect(201);
+      ids.ben = (await prisma.guest.findFirstOrThrow({ where: { plusOneOfId: ids.nico, primaryName: 'E2E Ben' } })).id;
+    });
+    afterAll(clean);
+
+    it('records who added them, shows it on their page, and tells the RSVP page', async () => {
+      expect(await prisma.guest.findUnique({ where: { id: ids.ben } })).toMatchObject({ addedById: ids.nico });
+      expect(await prisma.guest.findUnique({ where: { id: ids.kim } })).toMatchObject({ addedById: null });
+      const detail = await request(app.getHttpServer()).get(`/admin/guests/${ids.ben}`).set('Authorization', token).expect(200);
+      expect((detail.body as { addedBy: unknown }).addedBy).toEqual({ id: ids.nico, primaryName: 'E2E Nico' });
+      const page = await request(app.getHttpServer()).get(`/public/rsvp/${PREFIX}1`).expect(200);
+      const household = (page.body as { household: { primaryName: string; addedByYou: boolean }[] }).household;
+      expect(household.map(m => [m.primaryName, m.addedByYou])).toEqual([['E2E Ben', true], ['E2E Kim', false]]);
+      expect(JSON.stringify(page.body)).not.toContain('addedById');
+    });
+
+    it('declines them when the guest declines, even if the same answer says they are coming', async () => {
+      await submit({ status: 'DECLINED', attendeeCount: 0, email: 'nico@example.com', household: [{ guestId: ids.ben, status: 'ATTENDING' }] }).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.ben } })).toMatchObject({ status: 'DECLINED', attendeeCount: 0 });
+      // Someone added from the dashboard keeps their own answer.
+      expect(await statusOf(ids.kim)).toBe('ATTENDING');
+    });
+
+    it('brings them back when the guest accepts again, unless the guest answers for them', async () => {
+      await submit({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      await submit(accept).expect(201);
+      expect(await prisma.rsvp.findUnique({ where: { guestId: ids.ben } })).toMatchObject({ status: 'ATTENDING', attendeeCount: 1 });
+
+      await submit({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      await submit({ ...accept, household: [{ guestId: ids.ben, status: 'DECLINED' }] }).expect(201);
+      expect(await statusOf(ids.ben)).toBe('DECLINED');
+    });
+
+    it('leaves their own answer alone while the guest keeps coming', async () => {
+      await request(app.getHttpServer()).post(`/public/rsvp/${(await prisma.guest.findUniqueOrThrow({ where: { id: ids.ben } })).invitationCode}`)
+        .send({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      await submit({ ...accept, message: 'See you!' }).expect(201);
+      expect(await statusOf(ids.ben)).toBe('DECLINED');
+    });
+
+    it('follows a change made from the dashboard too, and says who changed', async () => {
+      const nicoRsvp = await prisma.rsvp.findUniqueOrThrow({ where: { guestId: ids.nico } });
+      const patch = (body: object) => request(app.getHttpServer()).patch(`/admin/rsvps/${nicoRsvp.id}`).set('Authorization', token).send(body).expect(200);
+
+      const declined = await patch({ status: 'DECLINED' });
+      expect((declined.body as { status: string; alsoUpdated: unknown }).alsoUpdated).toEqual([{ id: ids.ben, primaryName: 'E2E Ben', status: 'DECLINED' }]);
+      expect(await statusOf(ids.ben)).toBe('DECLINED');
+      expect(await statusOf(ids.kim)).toBe('ATTENDING');
+
+      const back = await patch({ status: 'ATTENDING' });
+      expect((back.body as { alsoUpdated: unknown }).alsoUpdated).toEqual([{ id: ids.ben, primaryName: 'E2E Ben', status: 'ATTENDING' }]);
+
+      const other = await patch({ mealPreference: 'Fish' });
+      expect((other.body as { alsoUpdated: unknown; mealPreference: string }).alsoUpdated).toEqual([]);
+    });
+
+    it('stops following, and frees the plus-one box, when the couple unlinks them', async () => {
+      const save = (body: object) => request(app.getHttpServer()).patch(`/admin/guests/${ids.ben}`).set('Authorization', token).send(body).expect(200);
+      // Saving Ben's profile as it is keeps him following.
+      await save({ plusOneOfId: ids.nico, notes: 'Vegetarian' });
+      expect(await prisma.guest.findUnique({ where: { id: ids.ben } })).toMatchObject({ addedById: ids.nico });
+
+      await save({ plusOneOfId: '' }); // "Nobody" on his profile
+      expect(await prisma.guest.findUnique({ where: { id: ids.ben } })).toMatchObject({ plusOneOfId: null, addedById: null });
+      await submit({ status: 'DECLINED', attendeeCount: 0 }).expect(201);
+      expect(await statusOf(ids.ben)).toBe('ATTENDING');
+      // Nico can name a plus one again.
+      await submit({ ...accept, plusOneName: 'E2E Cy' }).expect(201);
+      expect(await prisma.guest.count({ where: { addedById: ids.nico } })).toBe(1);
+    });
+
+    it('keeps the added guest, no longer linked, if the guest who added them is deleted', async () => {
+      await request(app.getHttpServer()).delete(`/admin/guests/${ids.nico}`).set('Authorization', token).expect(204);
+      expect(await prisma.guest.findUnique({ where: { id: ids.ben } })).toMatchObject({ addedById: null, plusOneOfId: null });
+      expect(await statusOf(ids.ben)).toBe('ATTENDING');
     });
   });
 

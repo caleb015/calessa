@@ -27,6 +27,8 @@ Both fetch `/public/settings` and `/public/events` to build the wedding summary 
 - Fields are pre-filled from the existing RSVP, then from the guest's saved email and phone.
 - Email and phone are shown only when someone is coming (`anyoneAttending`: the guest, or a household answer of Attending or Maybe). The email is sent trimmed, and left out when blank, so a guest with no email on file can decline for everyone.
 - Field rules are in the couple's guide: [How guests RSVP](../../../guide/how-guests-rsvp.md#4-they-fill-in-the-form). Meal is sent only when attending, the guest has `requiresMealSelection`, and `enableMealPreference` is on. Song is sent only when attending and `enableSongRequest` is on.
+- **Plus-one name** (when attending and `plusOneAllowed`, and they haven't added anyone yet; otherwise a note "… is on your invitation. To change who you're bringing, contact us." linking to `/contact`): sent as `plusOneName`; the API adds that person as a plus-one guest. The box is pre-filled with the RSVP's saved `plusOneName` only if nobody on the invitation has that name yet, so an added plus one isn't offered again.
+- **Followers**: household members with `addedByYou` follow the guest's own answer (`chooseStatus()`): choosing Decline sets them to Not attending and disables their buttons with the note "… was added by you, so they follow your answer."; choosing Accept or Maybe from Decline sets them to that answer and unlocks them. The API enforces the same rule.
 - **Household**: `guest.household` (plus ones, found by walking down `plusOneOfId`) is listed under "Also on your invitation", each with Attending/Declined (and Maybe) and a dietary box. Only answered members go in `household`; blank ones keep their current answer.
 - Submits with `POST /public/rsvp/:code`; see the [API reference](../../api-reference.md#post-publicrsvpcode-rules) for validation. The confirmation says "See you there!" or a thank-you note.
 
@@ -34,6 +36,6 @@ Both fetch `/public/settings` and `/public/events` to build the wedding summary 
 
 `api/src/rsvp/rsvp.service.ts`:
 - `getByCode` selects only what the page needs, plus `household` from `findHousehold()` in `api/src/guests/party.ts`.
-- `submitByCode` checks site visibility, `isRsvpEnabled`, the deadline, Maybe, party size and plus-one rules. It upserts the guest's RSVP and the household answers in one `$transaction`.
+- `submitByCode` checks site visibility, `isRsvpEnabled`, the deadline, Maybe, party size and plus-one rules. It upserts the guest's RSVP and the household answers, and creates a plus-one guest from `plusOneName` (`plusOneFromName()`), in one `$transaction`.
 
-**Tests**: website `rsvpEntryFit`, `rsvpNoseOnly`, `rsvpHousehold`, `rsvpMeal`, `rsvpHeading`, `rsvpBackground`, `rsvpConfirmation`, `rsvpDetails`, `invitationCodeMemory`, `partyGreeting`; API `rsvp.service.spec.ts`, `blank-fields.spec.ts` (email and blank-field rules), `rsvp.e2e-spec.ts`.
+**Tests**: website `rsvpEntryFit`, `rsvpNoseOnly`, `rsvpHousehold`, `rsvpMeal`, `rsvpHeading`, `rsvpBackground`, `rsvpConfirmation`, `rsvpDetails`, `invitationCodeMemory`, `partyGreeting`; API `rsvp.service.spec.ts`, `plus-one-from-name.spec.ts`, `blank-fields.spec.ts` (email and blank-field rules), `rsvp.e2e-spec.ts`, `plus-one-backfill.e2e-spec.ts`.

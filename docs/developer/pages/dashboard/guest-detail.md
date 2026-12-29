@@ -6,7 +6,7 @@
 
 ## Data
 
-Loads `GET /admin/guests/:id`, `GET /admin/seating/tables`, `GET /admin/settings` and `GET /admin/guests` (for the plus-one pickers and the greeting example).
+The header shows "Added by … on their RSVP" when the guest has `addedBy` (included by `GuestsService.findOne`). Loads `GET /admin/guests/:id`, `GET /admin/seating/tables`, `GET /admin/settings` and `GET /admin/guests` (for the plus-one pickers and the greeting example).
 
 | Card | Saves with |
 |---|---|
@@ -14,7 +14,7 @@ Loads `GET /admin/guests/:id`, `GET /admin/seating/tables`, `GET /admin/settings
 | Plus ones: link existing | `PATCH /admin/guests/<other>` `{ plusOneOfId: id }` |
 | Plus ones: Unlink | `PATCH /admin/guests/<other>` `{ plusOneOfId: null }` |
 | Plus ones: add new | `POST /admin/guests` `{ primaryName, plusOneOfId: id, group }` |
-| RSVP Details | `PATCH /admin/rsvps/:rsvpId`. Only shown once an RSVP exists. |
+| RSVP Details | `PATCH /admin/rsvps/:rsvpId`. Only shown once an RSVP exists. Shows `alsoUpdatedMessage()` when the save changed guests this one added. |
 | Seating Assignment | `POST` or `PATCH /admin/seating/assignments[/:id]`; Unassign is `DELETE` |
 
 ## Behaviour
@@ -23,4 +23,4 @@ Loads `GET /admin/guests/:id`, `GET /admin/seating/tables`, `GET /admin/settings
 - **Party name** placeholder and the live "Their RSVP page says Hello, …!" line use `partyGreeting()` (`lib/partyGreeting.ts`) with `householdOf()`, matching the API's greeting.
 - **Copy RSVP link** and **View RSVP page** use `/rsvp/<code>`.
 
-**Tests**: `plusOnes.test.tsx`, `partyGreeting.test.tsx`, `partyAroundDashboard.test.tsx`; API `blank-fields.spec.ts`, `guests.e2e-spec.ts`, `rsvp.e2e-spec.ts`.
+**Tests**: `plusOnes.test.tsx`, `partyGreeting.test.tsx`, `partyAroundDashboard.test.tsx`, `followers.test.tsx`; API `blank-fields.spec.ts`, `guests.e2e-spec.ts`, `rsvp.e2e-spec.ts`.

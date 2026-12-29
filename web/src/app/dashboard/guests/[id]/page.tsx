@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { adminApi } from '@/lib/adminApi';
 import { tableLabel } from '@/lib/seating';
+import { alsoUpdatedMessage } from '@/lib/followers';
 import { RxArrowLeft, RxCopy, RxExternalLink } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
 import { householdOf, plusOneChoices, plusOneOfChoices, type GuestLink } from '@/lib/plusOnes';
@@ -54,6 +55,7 @@ interface Guest {
   notes: string | null;
   plusOneOfId: string | null;
   plusOneOf: { id: string; primaryName: string } | null;
+  addedBy?: { id: string; primaryName: string } | null;
   plusOnes: { id: string; primaryName: string; rsvp: { status: Rsvp['status'] } | null }[];
   rsvp: Rsvp | null;
   seatingAssignment: SeatingAssignment | null;
@@ -95,6 +97,7 @@ export default function GuestDetailPage() {
   const [rsvpForm, setRsvpForm] = useState<Partial<Rsvp>>({});
   const [savingRsvp, setSavingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState('');
+  const [rsvpNotice, setRsvpNotice] = useState<string | null>(null);
 
   // Everyone else on the guest list, for choosing plus ones.
   const [allGuests, setAllGuests] = useState<GuestLink[]>([]);
@@ -182,8 +185,10 @@ export default function GuestDetailPage() {
     if (!guest?.rsvp) return;
     setSavingRsvp(true);
     setRsvpError('');
+    setRsvpNotice(null);
     try {
-      await adminApi.updateRsvp(guest.rsvp.id, rsvpForm);
+      const result = await adminApi.updateRsvp(guest.rsvp.id, rsvpForm);
+      setRsvpNotice(alsoUpdatedMessage(result));
       load();
     } catch (err: unknown) {
       setRsvpError(err instanceof Error ? err.message : 'Failed to save RSVP');
@@ -304,6 +309,13 @@ export default function GuestDetailPage() {
               {guest.rsvp?.status ?? 'PENDING'}
             </span>
           </div>
+          {guest.addedBy && (
+            <p className="text-xs text-gray-500 mt-1.5">
+              Added by{' '}
+              <Link href={`/dashboard/guests/${guest.addedBy.id}`} className="underline underline-offset-2 hover:text-gray-900">{guest.addedBy.primaryName}</Link>
+              {' '}on their RSVP. If {guest.addedBy.primaryName} declines, {guest.primaryName} is set to Declined too.
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
           <button onClick={copyRsvpLink} className={`${btnSecondary} flex items-center gap-1.5`}>
@@ -459,6 +471,7 @@ export default function GuestDetailPage() {
           ) : (
             <>
               {rsvpError && <p className="text-xs text-red-500 mb-3">{rsvpError}</p>}
+              {rsvpNotice && <p role="status" className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded px-3 py-2 mb-3">{rsvpNotice}</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label className={labelClass}>Status</label>

@@ -15,19 +15,21 @@ export interface HouseholdMember {
   id: string;
   primaryName: string;
   rsvp: { status: RsvpStatus; dietaryRestrictions: string | null } | null;
+  /** Who added them on their RSVP, if anyone (their answer follows that guest's). */
+  addedById: string | null;
 }
 
 /**
  * Everyone on a guest's invitation: their plus ones, and their plus ones' plus ones, in name order per
  * level. Only names and each person's own answer.
  */
-export async function findHousehold(prisma: PrismaService, guestId: string): Promise<HouseholdMember[]> {
+export async function findHousehold(prisma: Pick<PrismaService, 'guest'>, guestId: string): Promise<HouseholdMember[]> {
   const party: HouseholdMember[] = [];
   const seen = new Set([guestId]);
   for (let frontier = [guestId]; frontier.length; ) {
     const found = await prisma.guest.findMany({
       where: { plusOneOfId: { in: frontier } },
-      select: { id: true, primaryName: true, rsvp: { select: { status: true, dietaryRestrictions: true } } },
+      select: { id: true, primaryName: true, addedById: true, rsvp: { select: { status: true, dietaryRestrictions: true } } },
       orderBy: { primaryName: 'asc' },
     });
     const fresh = found.filter(g => !seen.has(g.id));

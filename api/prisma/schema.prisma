@@ -127,16 +127,23 @@ model Guest {
   /// The guest this guest is a plus one of (one guest can have several plus ones). Deleting that guest
   /// keeps their plus ones, just unlinked.
   plusOneOfId           String?
+  /// The guest who added this guest by naming them as their plus one on their RSVP. Their answer
+  /// follows that guest's: declining declines them too. Empty for guests added from the dashboard.
+  /// Deleting that guest keeps this guest, just unlinked.
+  addedById             String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
   plusOneOf         Guest?             @relation("PlusOnes", fields: [plusOneOfId], references: [id], onDelete: SetNull)
   plusOnes          Guest[]            @relation("PlusOnes")
+  addedBy           Guest?             @relation("AddedGuests", fields: [addedById], references: [id], onDelete: SetNull)
+  addedGuests       Guest[]            @relation("AddedGuests")
   rsvp              Rsvp?
   seatingAssignment SeatingAssignment?
   galleryUploads    GalleryImage[]
 
   @@index([plusOneOfId])
+  @@index([addedById])
 }
 
 model Rsvp {
