@@ -9,6 +9,7 @@ import GallerySettingsEditor from '@/components/dashboard/GallerySettingsEditor'
 import { fitHeightUrl, thumbnailUrl } from '@/lib/upload';
 import DetailsPageEditor from '@/components/dashboard/DetailsPageEditor';
 import DressCodeSettingsEditor from '@/components/dashboard/DressCodeSettingsEditor';
+import EventCardDetails from '@/components/dashboard/EventCardDetails';
 import { toLocalDateTimeInput, fromLocalDateTimeInput } from '@/lib/datetime';
 import { confirmDiscard } from '@/lib/unsavedChanges';
 
@@ -46,6 +47,8 @@ interface SectionConfig {
   emptyLabel?: string;
   /** Small image shown at the start of each row. */
   thumbnail?: (item: Item) => string | null;
+  /** Extra details shown under the row's text (e.g. an event's time, venue and map). */
+  details?: (item: Item) => React.ReactNode;
   /** Photos shown in a strip under the row's text (whole, in order). */
   photos?: (item: Item) => string[];
   /** Show an "Upload photos" button that adds one published item per chosen image. */
@@ -76,7 +79,8 @@ const SECTIONS: SectionConfig[] = [
     apiDelete: (id) => adminApi.deleteEvent(id),
     hasPublished: false,
     itemLabel: (item) => item.title as string,
-    itemSublabel: (item) => [item.tagline, item.venueName].filter(Boolean).join(' · ') as string,
+    itemSublabel: (item) => (item.tagline as string) ?? '',
+    details: (item) => <EventCardDetails event={item} />,
     fields: [
       { key: 'tagline', label: 'Tagline', type: 'text', placeholder: 'e.g. Where forever begins' },
       { key: 'title', label: 'Title', type: 'text', required: true },
@@ -850,6 +854,7 @@ export default function ContentPage() {
                           {section.itemSublabel(item)}
                         </p>
                       )}
+                      {section.details?.(item)}
                       {(section.photos?.(item).length ?? 0) > 0 && (
                         <ul className="flex flex-wrap gap-2 mt-2" aria-label={`Photos for ${section.itemLabel(item)}`}>
                           {section.photos!(item).map((url, i) => (

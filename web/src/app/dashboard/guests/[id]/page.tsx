@@ -88,7 +88,8 @@ export default function GuestDetailPage() {
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const STATUSES = allowMaybe ? ALL_STATUSES : ALL_STATUSES.filter(s => s !== 'MAYBE');
+  // Maybe stays in the list for a guest who answered Maybe, even after it was switched off.
+  const STATUSES = allowMaybe || guest?.rsvp?.status === 'MAYBE' ? ALL_STATUSES : ALL_STATUSES.filter(s => s !== 'MAYBE');
 
   const [profileForm, setProfileForm] = useState<Partial<Guest>>({});
   const [savingProfile, setSavingProfile] = useState(false);

@@ -17,4 +17,4 @@
 | `mealCounts` | Count per exact `mealPreference` string |
 | `recentRsvps` | The latest 10 by `submittedAt` |
 
-The Maybe card only shows when `allowMaybe` is on. **Total Guests** links to Guests and **Dietary Notes** links to [Dietary](dietary.md).
+The Maybe card shows when `allowMaybe` is on or `maybe > 0`. The RSVPs filters, Guests status filter and guest page status list use the same rule. **Total Guests** links to Guests and **Dietary Notes** links to [Dietary](dietary.md).

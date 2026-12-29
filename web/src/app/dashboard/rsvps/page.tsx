@@ -42,7 +42,8 @@ export default function RsvpsPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [tab, setTab] = useState<'responses' | 'invite'>('responses');
 
-  const STATUSES = allowMaybe ? ALL_STATUSES : ALL_STATUSES.filter(s => s !== 'MAYBE');
+  // Maybe is offered while allowed, and whenever someone answered Maybe (even after it was switched off).
+  const STATUSES = allowMaybe || rsvps.some(r => r.status === 'MAYBE') ? ALL_STATUSES : ALL_STATUSES.filter(s => s !== 'MAYBE');
 
   const load = useCallback(() => {
     adminApi.getRsvps()

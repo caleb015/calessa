@@ -16,5 +16,6 @@
 - Colours use `ColorInput`, showing each default from `THEME_COLORS`; an empty value means the CSS default.
 - Fonts use `components/dashboard/FontSettings.tsx`, one card per role in `lib/fonts.ts`. A role can be a Google family name, previewed after typing pauses, or an uploaded file (`lib/fontUpload.ts`, stored in `calessa/fonts` on Cloudinary). Names must be letters, numbers, spaces and hyphens.
 - Dates use `toLocalDateTimeInput()` / `fromLocalDateTimeInput()`.
+- **The page sends the whole form on every save**, so the API must not treat "`weddingDate` was sent" as "the date changed". `WeddingSettingsService.update` moves events only when the new wedding date is on a different Manila day from the saved one, by that number of days (`manilaMidnight(new) - manilaMidnight(old)`), in the same transaction. Same day, time-only changes, a first wedding date, or clearing it leave events alone. Before 2026-12-29 every save snapped every event onto the wedding day.
 
-**Tests**: `settingsSaving.test.tsx`, `homepagePhotoSettings.test.tsx`, `siteFonts.test.tsx`, `rsvpHeading.test.tsx`, `rsvpBackground.test.tsx`, `imageUpload.test.tsx`; API `wedding-settings.e2e-spec.ts`.
+**Tests**: API `wedding-settings.service.spec.ts` (event moves); website `settingsSaving.test.tsx`, `homepagePhotoSettings.test.tsx`, `siteFonts.test.tsx`, `rsvpHeading.test.tsx`, `rsvpBackground.test.tsx`, `imageUpload.test.tsx`; API `wedding-settings.e2e-spec.ts`.

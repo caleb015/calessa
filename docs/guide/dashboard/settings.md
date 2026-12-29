@@ -15,7 +15,7 @@ Hover over or tap the **ⓘ** next to a label for a short explanation.
 ## The couple & dates
 
 - **Name A / Name B**: your names, used across the site and in the [invitation email](invitation-email.md).
-- **Wedding Date**: date and time. It drives the homepage countdown, the date shown on every page, the Under Maintenance countdown, and the Details page's "Add to calendar".
+- **Wedding Date**: date and time. **Changing it to another day moves every event by the same number of days**, keeping their times, so a dinner the night before stays the night before. Changing only the time, or saving anything else in Settings, leaves events where they are. It also drives the homepage countdown, the date shown on every page, the Under Maintenance countdown, and the Details page's "Add to calendar".
 - **RSVP Deadline**: after this date and time, guests can't send or change their RSVP. Leave it empty for no deadline.
 
 ## Homepage
@@ -46,7 +46,7 @@ Tip: change one offset at a time, save, and check with [Preview](preview.md) on 
 - **RSVP Page Subtext**: the handwritten line in the code box, under Odie.
 - **RSVP Page Background**: the photo behind the RSVP page. It fills the whole screen, so avoid photos with important detail at the edges.
 - **RSVPs open**: untick it to stop all replies. Guests see "RSVPs Are Closed".
-- **Allow "Maybe" response**: adds Maybe as a third answer. The Maybe card and filters only appear in the dashboard when this is on.
+- **Allow "Maybe" response**: adds Maybe as a third answer. The Maybe card and filters appear in the dashboard while this is on, and also whenever someone has answered Maybe. If you switch it off after guests answered Maybe, their answers stay. When they open their RSVP, they're asked to choose Accept or Decline instead (a note explains why), and anyone on their invitation who said Maybe is left as they are unless the guest answers for them.
 - **Enable meal preference**: shows the meal question to guests who have **Requires meal selection** ticked on their profile.
 - **Enable song requests**: shows the song request box to attending guests.
 

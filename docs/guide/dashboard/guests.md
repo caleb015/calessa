@@ -58,4 +58,4 @@ To add many guests at once, use **Bulk Import**. See [Bulk import](bulk-import.m
 
 ## Downloading the list
 
-**Export guests.csv** at the bottom downloads the whole guest list as a spreadsheet: name, email, phone, group, party size, plus-one and meal settings, code, RSVP status, notes, who they're a plus one of, and party name.
+**Export guests.csv** at the bottom downloads the whole guest list as a spreadsheet (text starting with =, +, - or @, such as a phone number like +63…, gets an apostrophe in front so spreadsheet apps show it as text): name, email, phone, group, party size, plus-one and meal settings, code, RSVP status, notes, who they're a plus one of, and party name.

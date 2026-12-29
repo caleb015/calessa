@@ -83,7 +83,7 @@ Sometimes the couple asks for data to be removed, such as test guests. Then:
 
 A change that needs existing production rows filled in (never overwritten) gets a script in `api/scripts/` with a dry run by default. Write mode takes the count the dry run reported and rolls back if it no longer matches. Back up first, run the dry run against production, show the couple what it will add, then apply.
 
-- `scripts/backfill-plus-ones.ts`: creates plus-one guests for RSVPs saved with a `plusOneName` before names became guests. `npx tsx scripts/backfill-plus-ones.ts` (dry run), then `--apply=<count>`. Uses `DATABASE_PRISMA_URL`. Meant to run against production once, right after the deploy that made plus-one names become guests; running it again finds nothing to add.
+- `scripts/backfill-plus-ones.ts`: creates plus-one guests for RSVPs saved with a `plusOneName` before names became guests. `npx tsx scripts/backfill-plus-ones.ts` (dry run), then `--apply=<count>`. Uses `DATABASE_PRISMA_URL`. Ran against production once, on 2026-12-29 after backup b013 and the deploy of `b8d84ad`: it added 1 plus one. Running it again finds nothing to add.
 
 ## What deletes what
 

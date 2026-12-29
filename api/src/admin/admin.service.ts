@@ -2,6 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RsvpStatus } from '@prisma/client';
 
+/**
+ * One CSV cell. Text that a spreadsheet would run as a formula (starting with =, +, -, @, a tab or a
+ * line break) gets an apostrophe in front, so it shows as plain text. Guests type some of these values
+ * on a public page, so a message like "=HYPERLINK(...)" must never become a working formula.
+ */
+export function csvCell(value: string | number): string {
+  const text = String(value);
+  const safe = typeof value === 'string' && /^[=+\-@\t\r\n]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+const toCsv = (rows: (string | number)[][]) => rows.map(row => row.map(csvCell).join(',')).join('\n');
+
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
@@ -73,9 +86,7 @@ export class AdminService {
       g.partyName ?? '',
     ]);
 
-    return [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    return toCsv([headers, ...rows]);
   }
 
   async exportRsvpsCsv(): Promise<string> {
@@ -107,8 +118,6 @@ export class AdminService {
       r.guest.partyName ?? '',
     ]);
 
-    return [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    return toCsv([headers, ...rows]);
   }
 }

@@ -71,6 +71,8 @@ The guest's RSVP, the household answers, any new plus one and the follow-up chan
 | GET | `/admin/export/guests.csv` | Guest list CSV |
 | GET | `/admin/export/rsvps.csv` | RSVPs CSV |
 
+Both exports go through `csvCell()` in `admin.service.ts`: every cell is quoted, and text starting with `=`, `+`, `-`, `@`, a tab or a line break gets a leading apostrophe, so spreadsheet apps don't run guest-typed text as a formula (CSV injection).
+
 ## Admin: settings and content
 
 | Method | Route | Notes |

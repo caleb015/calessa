@@ -6,7 +6,7 @@ Every reply guests have sent. The second tab, **Invitation Email**, is covered i
 
 ## Responses
 
-- **Filters** along the top: **All**, **ATTENDING**, **DECLINED**, **PENDING** (and **MAYBE**, if allowed), each with its count.
+- **Filters** along the top: **All**, **ATTENDING**, **DECLINED**, **PENDING** (and **MAYBE**, if allowed or anyone answered it), each with its count.
 - **The table** shows the guest (with their party underneath), status, how many people, meal and date submitted.
 - **Click a row** to see the rest: email, plus-one name, dietary restrictions, song request and message.
 
@@ -17,7 +17,7 @@ Every reply guests have sent. The second tab, **Invitation Email**, is covered i
 
 ## Download
 
-**Export CSV** downloads every reply as a spreadsheet: guest name, email, phone, status, attendee count, plus-one name, meal, dietary restrictions, message, song request, submitted date, who they're a plus one of, and party name. Useful for the caterer.
+**Export CSV** downloads every reply as a spreadsheet: guest name, email, phone, status, attendee count, plus-one name, meal, dietary restrictions, message, song request, submitted date, who they're a plus one of, and party name. Useful for the caterer. Anything a guest typed that starts with =, +, - or @ is shown with an apostrophe in front, so spreadsheet apps can't run it as a formula.
 
 ## Only guests who replied are here
 

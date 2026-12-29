@@ -134,68 +134,64 @@ describe('WeddingSettings (e2e)', () => {
 
   describe('PATCH /admin/settings weddingDate syncs event dates', () => {
     const TITLE_PREFIX = 'E2E Sync';
-    let ceremonyId: string;
-    let receptionId: string;
+    const JAN_1 = new Date('2027-01-01T07:00:00.000Z'); // the wedding: Jan 1 2027, 3:00 PM Manila
+    let originalWeddingDate: Date | null = null;
+    const ids = { dinner: '', ceremony: '', reception: '' };
+    const timesOf = async (id: string) => {
+      const e = await prisma.weddingEvent.findUniqueOrThrow({ where: { id } });
+      return [e.startTime!.toISOString(), e.endTime!.toISOString()];
+    };
+    const save = (body: object, status = 200) =>
+      request(app.getHttpServer()).patch('/admin/settings').set('Authorization', token).send(body).expect(status);
+
+    beforeAll(async () => {
+      originalWeddingDate = (await prisma.weddingSettings.findUnique({ where: { id: 'singleton' } }))?.weddingDate ?? null;
+    });
 
     beforeEach(async () => {
       await prisma.weddingEvent.deleteMany({ where: { title: { startsWith: TITLE_PREFIX } } });
-      // Jan 1 2027 in Manila: ceremony 1:00–2:00 AM, reception 3:00 PM – 1:00 AM next day
-      const ceremony = await prisma.weddingEvent.create({
-        data: {
-          tagline: 'Ceremony', title: `${TITLE_PREFIX} Ceremony`,
-          startTime: new Date('2026-12-31T17:00:00.000Z'), endTime: new Date('2026-12-31T18:00:00.000Z'),
-        },
-      });
-      const reception = await prisma.weddingEvent.create({
-        data: {
-          tagline: 'Reception', title: `${TITLE_PREFIX} Reception`,
-          startTime: new Date('2027-01-01T07:00:00.000Z'), endTime: new Date('2027-01-01T17:00:00.000Z'),
-        },
-      });
-      ceremonyId = ceremony.id;
-      receptionId = reception.id;
+      await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { weddingDate: JAN_1 } });
+      const event = (title: string, start: string, end: string) =>
+        prisma.weddingEvent.create({ data: { title: `${TITLE_PREFIX} ${title}`, startTime: new Date(start), endTime: new Date(end) } });
+      // Dec 31 2026 in Manila: dinner 7–10 PM. Jan 1 2027: ceremony 1–2 AM, reception 3 PM – 1 AM next day.
+      ids.dinner = (await event('Dinner', '2026-12-31T11:00:00.000Z', '2026-12-31T14:00:00.000Z')).id;
+      ids.ceremony = (await event('Ceremony', '2026-12-31T17:00:00.000Z', '2026-12-31T18:00:00.000Z')).id;
+      ids.reception = (await event('Reception', '2027-01-01T07:00:00.000Z', '2027-01-01T17:00:00.000Z')).id;
     });
 
     afterAll(async () => {
       await prisma.weddingEvent.deleteMany({ where: { title: { startsWith: TITLE_PREFIX } } });
+      await prisma.weddingSettings.update({ where: { id: 'singleton' }, data: { weddingDate: originalWeddingDate } });
     });
 
-    it('moves events to the new date in Manila, keeping time of day and duration', async () => {
-      await request(app.getHttpServer())
-        .patch('/admin/settings')
-        .set('Authorization', token)
-        .send({ weddingDate: '2027-02-12T07:00:00.000Z' }) // Feb 12, 3:00 PM Manila
-        .expect(200);
+    it('moves every event by the same number of days when the wedding moves, keeping times and the night before', async () => {
+      await save({ weddingDate: '2027-02-12T07:00:00.000Z' }); // Feb 12, 3:00 PM Manila
+      expect(await timesOf(ids.dinner)).toEqual(['2027-02-11T11:00:00.000Z', '2027-02-11T14:00:00.000Z']); // Feb 11, 7 PM
+      expect(await timesOf(ids.ceremony)).toEqual(['2027-02-11T17:00:00.000Z', '2027-02-11T18:00:00.000Z']); // Feb 12, 1 AM
+      expect(await timesOf(ids.reception)).toEqual(['2027-02-12T07:00:00.000Z', '2027-02-12T17:00:00.000Z']); // Feb 12, 3 PM
+    });
 
-      const ceremony = await prisma.weddingEvent.findUniqueOrThrow({ where: { id: ceremonyId } });
-      const reception = await prisma.weddingEvent.findUniqueOrThrow({ where: { id: receptionId } });
+    it('leaves events alone when the whole Settings form is saved with the same wedding date', async () => {
+      const settings = (await request(app.getHttpServer()).get('/admin/settings').set('Authorization', token).expect(200)).body as Record<string, unknown>;
+      const { id: _id, createdAt: _c, updatedAt: _u, ...form } = settings; // eslint-disable-line @typescript-eslint/no-unused-vars
+      await save({ ...form, siteTitle: 'E2E sync check' });
+      expect(await timesOf(ids.dinner)).toEqual(['2026-12-31T11:00:00.000Z', '2026-12-31T14:00:00.000Z']);
+      expect(await timesOf(ids.reception)).toEqual(['2027-01-01T07:00:00.000Z', '2027-01-01T17:00:00.000Z']);
+    });
 
-      expect(ceremony.startTime!.toISOString()).toBe('2027-02-11T17:00:00.000Z'); // Feb 12, 1:00 AM Manila
-      expect(ceremony.endTime!.toISOString()).toBe('2027-02-11T18:00:00.000Z');
-      expect(reception.startTime!.toISOString()).toBe('2027-02-12T07:00:00.000Z'); // Feb 12, 3:00 PM Manila
-      expect(reception.endTime!.toISOString()).toBe('2027-02-12T17:00:00.000Z'); // Feb 13, 1:00 AM Manila
+    it('leaves events alone when only the time of the wedding changes', async () => {
+      await save({ weddingDate: '2027-01-01T09:30:00.000Z' }); // Jan 1, 5:30 PM Manila
+      expect(await timesOf(ids.dinner)).toEqual(['2026-12-31T11:00:00.000Z', '2026-12-31T14:00:00.000Z']);
     });
 
     it('leaves events alone when the update does not include weddingDate', async () => {
-      await request(app.getHttpServer())
-        .patch('/admin/settings')
-        .set('Authorization', token)
-        .send({ siteTitle: 'E2E sync check' })
-        .expect(200);
-
-      const ceremony = await prisma.weddingEvent.findUniqueOrThrow({ where: { id: ceremonyId } });
-      expect(ceremony.startTime!.toISOString()).toBe('2026-12-31T17:00:00.000Z');
+      await save({ siteTitle: 'E2E sync check' });
+      expect(await timesOf(ids.ceremony)).toEqual(['2026-12-31T17:00:00.000Z', '2026-12-31T18:00:00.000Z']);
     });
 
     it('does not move events when the settings update is rejected', async () => {
-      await request(app.getHttpServer())
-        .patch('/admin/settings')
-        .set('Authorization', token)
-        .send({ weddingDate: 'not-a-date' })
-        .expect(400);
-
-      const ceremony = await prisma.weddingEvent.findUniqueOrThrow({ where: { id: ceremonyId } });
-      expect(ceremony.startTime!.toISOString()).toBe('2026-12-31T17:00:00.000Z');
+      await save({ weddingDate: 'not-a-date' }, 400);
+      expect(await timesOf(ids.ceremony)).toEqual(['2026-12-31T17:00:00.000Z', '2026-12-31T18:00:00.000Z']);
     });
   });
 

@@ -56,7 +56,8 @@ export default function DashboardOverview() {
     { label: 'Expected Headcount', value: summary.totalHeadcount },
     { label: 'Plus-ones', value: summary.plusOneCount },
     { label: 'Dietary Notes', value: summary.allergyCount, href: '/dashboard/dietary' },
-    ...(allowMaybe ? [{ label: 'Maybe', value: summary.maybe, color: 'text-yellow-500' }] : []),
+    // Shown while Maybe is allowed, and whenever someone answered Maybe (even after it was switched off).
+    ...(allowMaybe || summary.maybe > 0 ? [{ label: 'Maybe', value: summary.maybe, color: 'text-yellow-500' }] : []),
   ];
 
   return (

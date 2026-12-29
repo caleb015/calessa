@@ -15,7 +15,7 @@ The first page you see after logging in. It shows where things stand at a glance
 | **Expected Headcount** | The total number of people coming: each attending guest's "Number of guests" added together |
 | **Plus-ones** | Replies that named a plus-one in the "Plus-one name" box. Each of those plus ones is also on the guest list, with their own answer. |
 | **Dietary Notes** | Replies with dietary restrictions or allergies filled in. Click the number to see them all on [Dietary](dietary.md). |
-| **Maybe** | Guests who answered "Maybe". Only shown when Maybe is allowed in [Settings](settings.md#rsvp-page). |
+| **Maybe** | Guests who answered "Maybe". Shown when Maybe is allowed in [Settings](settings.md#rsvp-page), or when anyone answered Maybe. |
 
 **Attending** counts guests (one per invitation code). **Expected Headcount** counts people, because one guest's reply can bring more than one person.
 

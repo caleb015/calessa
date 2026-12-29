@@ -152,6 +152,20 @@ describe('Admin (e2e)', () => {
       expect(res.text).toContain('Meal Preference');
     });
 
+    it("shows a guest's message that looks like a formula as plain text", async () => {
+      const guest = await prisma.guest.create({ data: { primaryName: 'E2E Formula', invitationCode: 'ADMINE2EF' } });
+      try {
+        // Sent through the public RSVP form, as a guest would.
+        await request(app.getHttpServer()).post('/public/rsvp/ADMINE2EF')
+          .send({ status: 'DECLINED', attendeeCount: 0, message: '=HYPERLINK("https://evil.example","Click for photos")' }).expect(201);
+        const res = await request(app.getHttpServer()).get('/admin/export/rsvps.csv').set('Authorization', token).expect(200);
+        expect(res.text).toContain(`"'=HYPERLINK(""https://evil.example"",""Click for photos"")"`);
+        expect(res.text).not.toMatch(/(^|,)"=/m);
+      } finally {
+        await prisma.guest.delete({ where: { id: guest.id } });
+      }
+    });
+
     it('includes the real RSVP linked to its guest', async () => {
       const res = await request(app.getHttpServer())
         .get('/admin/export/rsvps.csv')

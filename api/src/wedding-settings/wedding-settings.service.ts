@@ -45,8 +45,12 @@ export class WeddingSettingsService {
     }
     if (dto.weddingDate) data.weddingDate = new Date(dto.weddingDate);
     if (dto.rsvpDeadline) data.rsvpDeadline = new Date(dto.rsvpDeadline);
-    const weddingDate = dto.weddingDate ? new Date(dto.weddingDate) : null;
-    const events = weddingDate
+    // When the wedding moves to another day, every event moves by the same number of days, keeping
+    // its time and its place relative to the wedding (a dinner the night before stays the night before).
+    // Saving with the same day, or setting the first wedding date, leaves events alone.
+    const newDate = dto.weddingDate ? new Date(dto.weddingDate) : null;
+    const shift = newDate && current.weddingDate ? manilaMidnight(newDate) - manilaMidnight(current.weddingDate) : 0;
+    const events = shift
       ? await this.prisma.weddingEvent.findMany({ where: { startTime: { not: null } } })
       : [];
 
@@ -57,7 +61,6 @@ export class WeddingSettingsService {
         create: { id: SINGLETON_ID, ...data },
       }),
       ...events.map((event) => {
-        const shift = manilaMidnight(weddingDate!) - manilaMidnight(event.startTime!);
         return this.prisma.weddingEvent.update({
           where: { id: event.id },
           data: {

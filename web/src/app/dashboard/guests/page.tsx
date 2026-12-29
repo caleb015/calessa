@@ -273,7 +273,7 @@ export default function GuestsPage() {
         </select>
         <select className={inputClass} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">All statuses</option>
-          {(allowMaybe ? ['ATTENDING', 'DECLINED', 'MAYBE', 'PENDING'] : ['ATTENDING', 'DECLINED', 'PENDING']).map(s => <option key={s} value={s}>{s}</option>)}
+          {(allowMaybe || guests.some(g => g.rsvp?.status === 'MAYBE') ? ['ATTENDING', 'DECLINED', 'MAYBE', 'PENDING'] : ['ATTENDING', 'DECLINED', 'PENDING']).map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select aria-label="Filter by seat" className={inputClass} value={filterSeat} onChange={e => setFilterSeat(e.target.value as SeatFilter)}>
           <option value="">All seats</option>

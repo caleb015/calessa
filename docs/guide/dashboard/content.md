@@ -32,6 +32,16 @@ The parts of the day with a place and time, such as the ceremony and the recepti
 
 Every event shows on the [Details](../site/details.md) page. Events have no Published switch.
 
+**Each event's card** shows everything at a glance, so you rarely need to open it:
+
+- **When**: the day and times, such as "Fri 12 Feb 2027 · 4:00 PM – 9:00 PM", or "No time set yet".
+- **Where**: the venue and address.
+- **Map**: an **Open map** link, so you can check it goes to the right place.
+- **Notes**, if there are any.
+- Whether it's **shown on the homepage**, and its **display order**.
+
+If the times look like a mistake, the card warns you in orange. That covers an event that ends before it starts, has an end time but no start time, or ends more than a day later, such as "Ends 5 days after it starts. Check the end time." Ending after midnight is fine.
+
 ## Details Page
 
 The fixed parts of the [Details](../site/details.md) page:

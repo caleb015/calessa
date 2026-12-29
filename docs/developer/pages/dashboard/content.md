@@ -4,11 +4,11 @@
 
 **Route**: `/dashboard/content` · **File**: `web/src/app/dashboard/content/page.tsx`
 
-One page with tabs, driven by the `SECTIONS` config. Each `SectionConfig` gives the label, API functions (`apiGet`, `apiCreate`, `apiUpdate`, `apiDelete`), `fields` (text, textarea, number, checkbox, datetime, image, images, email), list labels, and optional extras.
+One page with tabs, driven by the `SECTIONS` config. Each `SectionConfig` gives the label, API functions (`apiGet`, `apiCreate`, `apiUpdate`, `apiDelete`), `fields` (text, textarea, number, checkbox, datetime, image, images, email), list labels, and optional extras (`details` renders extra content under a card's text).
 
 | Tab | API | Extras |
 |---|---|---|
-| Events | `/admin/events` | No Published switch |
+| Events | `/admin/events` | No Published switch. Cards use `details` → `components/dashboard/EventCardDetails.tsx`: when (`eventWhen()`), a warning for odd times (`eventTimeProblem()`, both in `lib/eventSummary.ts`, browser local time like the editor), venue and address, map link (only `http(s)` links are clickable), notes, homepage and display order. |
 | Details Page | `/admin/details-page` | Not a list: renders `DetailsPageEditor` |
 | Dress Code | `/admin/dress-code-guidelines` | `DressCodeSettingsEditor` header (`/admin/dress-code`); photos per guideline (`ImageListField`) |
 | Schedule | `/admin/schedule` | |
@@ -28,4 +28,4 @@ One page with tabs, driven by the `SECTIONS` config. Each `SectionConfig` gives 
 - **Switching tabs** with unsaved settings asks `confirmDiscard()` (`lib/unsavedChanges.ts`).
 - **Guest photos** are labelled "Photo from (name)" or "Shared by (name)", and "Pending approval" while unpublished.
 
-**Tests**: `galleryBulkUpload.test.tsx`, `galleryScale.test.tsx`, `detailsEditors.test.tsx`, `dressCodePhotos.test.tsx`, `leavingUnsaved.test.tsx`; API `content.e2e-spec.ts`, `details-page.e2e-spec.ts`, `gallery-uploads.e2e-spec.ts`.
+**Tests**: `eventCards.test.tsx`, `galleryBulkUpload.test.tsx`, `galleryScale.test.tsx`, `detailsEditors.test.tsx`, `dressCodePhotos.test.tsx`, `leavingUnsaved.test.tsx`; API `content.e2e-spec.ts`, `details-page.e2e-spec.ts`, `gallery-uploads.e2e-spec.ts`.

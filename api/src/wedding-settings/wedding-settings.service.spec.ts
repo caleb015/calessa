@@ -109,21 +109,30 @@ describe('WeddingSettingsService', () => {
   });
 
   describe('event date sync', () => {
-    beforeEach(() => mockPrisma.weddingSettings.upsert.mockResolvedValue(mockSettings));
+    // The wedding was on Jan 1 2027, 3:00 PM Manila.
+    const JAN_1 = new Date('2027-01-01T07:00:00.000Z');
+    const events = [
+      // Dec 31 2026, 7:00–10:00 PM Manila: a dinner the night before
+      { id: 'dinner', startTime: new Date('2026-12-31T11:00:00.000Z'), endTime: new Date('2026-12-31T14:00:00.000Z') },
+      // Jan 1 2027, 1:00–2:00 AM Manila
+      { id: 'ceremony', startTime: new Date('2026-12-31T17:00:00.000Z'), endTime: new Date('2026-12-31T18:00:00.000Z') },
+      // Jan 1 2027, 3:00 PM Manila, ends after midnight Jan 2
+      { id: 'reception', startTime: new Date('2027-01-01T07:00:00.000Z'), endTime: new Date('2027-01-01T17:00:00.000Z') },
+    ];
+    const updates = (): unknown[] => (mockPrisma.weddingEvent.update.mock.calls as [unknown][]).map(([a]) => a);
 
-    it('moves events to the new wedding date, keeping Manila time of day and duration', async () => {
-      mockPrisma.weddingEvent.findMany.mockResolvedValue([
-        // Jan 1 2027, 1:00–2:00 AM Manila
-        { id: 'ceremony', startTime: new Date('2026-12-31T17:00:00.000Z'), endTime: new Date('2026-12-31T18:00:00.000Z') },
-        // Jan 1 2027, 3:00 PM Manila, ends after midnight Jan 2
-        { id: 'reception', startTime: new Date('2027-01-01T07:00:00.000Z'), endTime: new Date('2027-01-01T17:00:00.000Z') },
-      ]);
+    beforeEach(() => {
+      mockPrisma.weddingSettings.upsert.mockResolvedValue({ ...mockSettings, weddingDate: JAN_1 });
+      mockPrisma.weddingEvent.findMany.mockResolvedValue(events);
+    });
 
-      // Feb 12 2027, 3:00 PM Manila
-      await service.update({ weddingDate: '2027-02-12T07:00:00.000Z' });
-
-      const updates = mockPrisma.weddingEvent.update.mock.calls.map(([a]) => a);
-      expect(updates).toEqual([
+    it('moves every event by the same number of days when the wedding moves, keeping times and the night before', async () => {
+      await service.update({ weddingDate: '2027-02-12T07:00:00.000Z' }); // Feb 12, 3:00 PM Manila: 42 days later
+      expect(updates()).toEqual([
+        { where: { id: 'dinner' }, data: {
+          startTime: new Date('2027-02-11T11:00:00.000Z'), // Feb 11, 7:00 PM Manila: still the night before
+          endTime: new Date('2027-02-11T14:00:00.000Z'),
+        } },
         { where: { id: 'ceremony' }, data: {
           startTime: new Date('2027-02-11T17:00:00.000Z'), // Feb 12, 1:00 AM Manila
           endTime: new Date('2027-02-11T18:00:00.000Z'),
@@ -135,9 +144,36 @@ describe('WeddingSettingsService', () => {
       ]);
     });
 
+    it('moves them earlier when the wedding moves earlier', async () => {
+      await service.update({ weddingDate: '2026-12-30T07:00:00.000Z' }); // Dec 30: 2 days earlier
+      expect(updates()[0]).toEqual({ where: { id: 'dinner' }, data: {
+        startTime: new Date('2026-12-29T11:00:00.000Z'), endTime: new Date('2026-12-29T14:00:00.000Z'),
+      } });
+    });
+
+    it('leaves events alone when Settings are saved with the same wedding date, as the Settings page always does', async () => {
+      await service.update({ weddingDate: JAN_1.toISOString(), siteTitle: 'Our wedding' });
+      expect(mockPrisma.weddingEvent.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.weddingEvent.update).not.toHaveBeenCalled();
+    });
+
+    it('leaves events alone when only the time of the wedding changes', async () => {
+      await service.update({ weddingDate: '2027-01-01T09:30:00.000Z' }); // Jan 1, 5:30 PM Manila
+      await service.update({ weddingDate: '2026-12-31T16:30:00.000Z' }); // Jan 1, 12:30 AM Manila
+      expect(mockPrisma.weddingEvent.update).not.toHaveBeenCalled();
+    });
+
+    it('leaves events alone when the first wedding date is set, or the date is cleared', async () => {
+      mockPrisma.weddingSettings.upsert.mockResolvedValue({ ...mockSettings, weddingDate: null });
+      await service.update({ weddingDate: '2027-02-12T07:00:00.000Z' });
+      mockPrisma.weddingSettings.upsert.mockResolvedValue({ ...mockSettings, weddingDate: JAN_1 });
+      await service.update({ weddingDate: null as unknown as string });
+      expect(mockPrisma.weddingEvent.update).not.toHaveBeenCalled();
+    });
+
     it('leaves endTime null when the event has none', async () => {
       mockPrisma.weddingEvent.findMany.mockResolvedValue([
-        { id: 'e1', startTime: new Date('2026-12-31T09:00:00.000Z'), endTime: null },
+        { id: 'e1', startTime: new Date('2027-01-01T09:00:00.000Z'), endTime: null },
       ]);
       await service.update({ weddingDate: '2027-02-12T07:00:00.000Z' });
       expect(mockPrisma.weddingEvent.update.mock.calls[0][0].data.endTime).toBeNull();

@@ -19,15 +19,21 @@ interface PartyAnswer { status: Status | null; dietaryRestrictions: string }
 /** Names match ignoring case and extra spaces, as the API does. */
 const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
-const partyAnswer = (m: HouseholdMember): PartyAnswer => ({
-  status: m.rsvp && m.rsvp.status !== 'PENDING' ? m.rsvp.status : null,
+/** A saved answer the form can offer again: not Pending, and not Maybe once Maybe is switched off. */
+const offered = (s: string | undefined, allowMaybe: boolean): Status | null =>
+  s === 'ATTENDING' || s === 'DECLINED' || (s === 'MAYBE' && allowMaybe) ? s : null;
+
+const partyAnswer = (m: HouseholdMember, allowMaybe: boolean): PartyAnswer => ({
+  status: offered(m.rsvp?.status, allowMaybe),
   dietaryRestrictions: m.rsvp?.dietaryRestrictions ?? '',
 });
 
 export default function RsvpForm({ code, guest, settings }: Props) {
   const existing = guest.rsvp;
 
-  const [status, setStatus] = useState<Status>((existing?.status as Status) ?? 'ATTENDING');
+  // Their saved answer, unless it's one they can't give now (Maybe after it was switched off): then they choose again.
+  const [status, setStatus] = useState<Status | null>(existing ? offered(existing.status, settings.allowMaybe) : 'ATTENDING');
+  const hadMaybe = (s: string | undefined) => s === 'MAYBE' && !settings.allowMaybe;
   const [attendeeCount, setAttendeeCount] = useState(existing?.attendeeCount ?? 1);
   const [email, setEmail] = useState(existing?.email ?? guest.email ?? '');
   const [phone, setPhone] = useState(existing?.phone ?? guest.phone ?? '');
@@ -44,7 +50,7 @@ export default function RsvpForm({ code, guest, settings }: Props) {
   // People this guest added on their RSVP follow their answer: declined while the guest declines.
   const followers = household.filter(m => m.addedByYou);
   const [party, setParty] = useState<Record<string, PartyAnswer>>(() => Object.fromEntries(household.map(m => {
-    const answer = partyAnswer(m);
+    const answer = partyAnswer(m, settings.allowMaybe);
     return [m.id, m.addedByYou && existing?.status === 'DECLINED' ? { ...answer, status: 'DECLINED' as Status } : answer];
   })));
   const setPartyAnswer = (id: string, change: Partial<PartyAnswer>) => setParty(p => ({ ...p, [id]: { ...p[id], ...change } }));
@@ -69,6 +75,10 @@ export default function RsvpForm({ code, guest, settings }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!status) {
+      setError('Please choose whether you will attend.');
+      return;
+    }
     setLoading(true);
     setError('');
 
@@ -155,6 +165,9 @@ export default function RsvpForm({ code, guest, settings }: Props) {
             </button>
           ))}
         </div>
+        {!status && hadMaybe(existing?.status) && (
+          <p className="text-sm text-[var(--muted)] mt-2">You answered Maybe before, which is no longer an option. Please choose Joyfully Accept or Regretfully Decline.</p>
+        )}
       </div>
 
       {/* The rest of the party: the guest can answer for their plus ones here */}
@@ -191,6 +204,9 @@ export default function RsvpForm({ code, guest, settings }: Props) {
                       ))}
                     </div>
                   </div>
+                  {!a?.status && hadMaybe(m.rsvp?.status) && (
+                    <p className="text-xs text-[var(--muted)]">{m.primaryName} answered Maybe before, which is no longer an option. Choose an answer for them, or leave it and they can answer with their own link.</p>
+                  )}
                   {locked && (
                     <p className="text-xs text-[var(--muted)]">{m.primaryName} was added by you, so they follow your answer.</p>
                   )}

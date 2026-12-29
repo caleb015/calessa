@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RsvpStatus } from '@prisma/client';
-import { AdminService } from './admin.service';
+import { AdminService, csvCell } from './admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const makeGuest = (overrides: any = {}) => ({
@@ -108,6 +108,14 @@ describe('AdminService', () => {
   });
 
   describe('exportGuestsCsv', () => {
+    it('shows names and notes that look like formulas as plain text', async () => {
+      mockPrisma.guest.findMany.mockResolvedValue([{ ...makeGuest(), primaryName: '=1+1', notes: '+cmd', phone: '+63 917 000 0000' }]);
+      const csv = await service.exportGuestsCsv();
+      expect(csv).toContain(`"'=1+1"`);
+      expect(csv).toContain(`"'+cmd"`);
+      expect(csv).toContain(`"'+63 917 000 0000"`);
+    });
+
     it('returns CSV with headers and guest rows', async () => {
       mockPrisma.guest.findMany.mockResolvedValue([
         makeGuest({ rsvp: makeRsvp() }),
@@ -151,7 +159,40 @@ describe('AdminService', () => {
     });
   });
 
+  describe('csvCell', () => {
+    it('shows text that a spreadsheet would run as a formula as plain text', () => {
+      expect(csvCell('=HYPERLINK("https://example.com","Click")')).toBe('"\'=HYPERLINK(""https://example.com"",""Click"")"');
+      expect(csvCell('+63 917 123 4567')).toBe(`"'+63 917 123 4567"`);
+      expect(csvCell('-2+3')).toBe(`"'-2+3"`);
+      expect(csvCell('@SUM(A1)')).toBe(`"'@SUM(A1)"`);
+      expect(csvCell('\t=1+1')).toBe(`"'\t=1+1"`);
+      expect(csvCell('\r=1+1')).toBe(`"'\r=1+1"`);
+      expect(csvCell('\n=1+1')).toBe(`"'\n=1+1"`);
+    });
+
+    it('leaves everything else as it is', () => {
+      expect(csvCell('Ana Cruz')).toBe('"Ana Cruz"');
+      expect(csvCell('Vegetarian = no meat')).toBe('"Vegetarian = no meat"');
+      expect(csvCell('')).toBe('""');
+      expect(csvCell(0)).toBe('"0"');
+      expect(csvCell(2)).toBe('"2"');
+      expect(csvCell('2026-12-20T10:00:00.000Z')).toBe('"2026-12-20T10:00:00.000Z"');
+    });
+  });
+
   describe('exportRsvpsCsv', () => {
+    it("shows guests' typed answers that look like formulas as plain text", async () => {
+      mockPrisma.rsvp.findMany.mockResolvedValue([{
+        ...makeRsvp(), message: '=HYPERLINK("https://evil.example","Click for photos")', songRequest: '@cmd', dietaryRestrictions: '-1',
+        guest: makeGuest(),
+      }]);
+      const csv = await service.exportRsvpsCsv();
+      expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"",""Click for photos"")"`);
+      expect(csv).toContain(`"'@cmd"`);
+      expect(csv).toContain(`"'-1"`);
+      expect(csv).not.toMatch(/(^|,)"=/m);
+    });
+
     it('returns CSV with headers and RSVP rows', async () => {
       mockPrisma.rsvp.findMany.mockResolvedValue([
         { ...makeRsvp(), guest: makeGuest() },
