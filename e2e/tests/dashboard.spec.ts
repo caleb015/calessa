@@ -142,3 +142,17 @@ test.describe('The hidden site', () => {
     await expect(page.getByRole('heading', { name: 'Under Maintenance' })).toBeHidden();
   });
 });
+
+test.describe('Copying photos to Google Drive', () => {
+  test('the Gallery tab opens from its link and explains the Google Drive copies', async ({ page, signIn }) => {
+    await signIn();
+    await page.goto('/dashboard/content?tab=gallery&drive=cancelled');
+    const card = page.getByRole('region', { name: 'Google Drive' });
+    await expect(card).toContainText('Before the Wedding');
+    await expect(card).toContainText('Wedding Day & After');
+    await expect(card.getByRole('status')).toHaveText('Connecting was cancelled. Nothing was changed.');
+    // The browser tests' server has no Google Cloud settings.
+    await expect(card).toContainText("isn't set up on the server yet");
+  });
+});
+

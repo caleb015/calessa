@@ -4,9 +4,20 @@ import Link from 'next/link';
 import Maintenance from '@/components/public/Maintenance';
 import { publicApi } from '@/lib/api';
 import SiteFonts, { siteFontStyle } from '@/components/public/SiteFonts';
+import Footer from '@/components/public/Footer';
+import { headers } from 'next/headers';
+import { PATHNAME_HEADER } from '@/lib/linkPreview';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const settings = await publicApi.getSettings().catch(() => null);
+  // The RSVP page is built to fit one screen, so it has no footer.
+  let path = '';
+  try {
+    path = (await headers()).get(PATHNAME_HEADER) ?? '';
+  } catch {
+    // Not during a page request (e.g. a build step): show the footer.
+  }
+  const onRsvpPage = path === '/rsvp' || path.startsWith('/rsvp/');
   const coupleNames = settings
     ? `${settings.coupleNameA} & ${settings.coupleNameB}`
     : 'Caleb & Raissa';
@@ -50,6 +61,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <DesktopTopNav monogramUrl={monogramUrl} />
       <FloatingNav coupleNames={coupleNames} />
       <main className="flex-1">{children}</main>
+      {!onRsvpPage && <Footer />}
     </div>
   );
 }

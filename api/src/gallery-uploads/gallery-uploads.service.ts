@@ -1,3 +1,4 @@
+import { DriveCopyService } from '../google-drive/drive-copy.service';
 import {
   BadRequestException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ export class GalleryUploadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uploads: UploadsService,
+    private readonly driveCopy: DriveCopyService,
   ) {}
 
   private async assertSitePublic(preview: boolean) {
@@ -118,6 +120,8 @@ export class GalleryUploadsService {
       })),
     });
 
+    // Copied to the couple's Google Drive straight away, even before they're approved (in the background).
+    if (fresh.length) this.driveCopy.scheduleCopy();
     return { added: fresh.length, pendingApproval: requireApproval };
   }
 }

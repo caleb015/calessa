@@ -36,6 +36,29 @@ Guest photos show **"Photo from (name)"**, or **"Shared by (name)"** once they h
 
 Guest photos never go on the homepage unless you tick **On homepage**.
 
+## Copies in your Google Drive
+
+Every gallery photo, yours and your guests', is also copied into your Google Drive, full size, in a folder called **Raissa & Caleb Wedding**:
+
+- **Before the Wedding**: photos uploaded before the wedding day.
+- **Wedding Day & After**: photos uploaded from midnight on the wedding day (Manila time) onwards. The wedding day comes from [Settings → Wedding Date](settings.md).
+
+Files are named by the day, who shared them, and a number, such as `2027-02-12 Ana Cruz 01.jpg`. Your own uploads say "Our photos".
+
+- **Guests' photos are copied straight away**, even before you approve them, so your Drive keeps everything.
+- **Removing a photo from the gallery keeps its copy in Drive.** Delete it in Drive yourself if you want it gone there too.
+- Copying happens in the background within a few minutes. If Google is busy, it tries again later.
+
+### Connecting
+
+At the top of the Gallery tab, the **Google Drive** card:
+
+- **Connect Google Drive** takes you to Google to sign in and allow access. The site can only see and add the files it creates; it can't see anything else in your Drive. Google may warn that the app isn't verified; choose **Advanced → Go to Raissa & Caleb Wedding**.
+- Once connected, it shows the account, a link to the folder, and how many photos are **copied**, **waiting**, or **couldn't be copied**, with the reason and a **Try again** button.
+- **Disconnect** stops copying. Photos already in Drive stay there. Connecting again uses the same folder.
+
+If the card says copying "isn't set up on the server yet", the developer needs to add the Google Cloud settings (see the developer docs).
+
 ## If a guest is deleted
 
 Their photos stay in the gallery.

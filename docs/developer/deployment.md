@@ -51,7 +51,7 @@ The API's `release` process runs `npx prisma migrate deploy` before the new vers
 
 List them with `heroku config --app calessa-api`. Avoid printing the values in shared terminals or logs.
 
-**calessa-api**: `DATABASE_URL` (managed by Heroku), `DATABASE_PRISMA_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`, `RESEND_API_KEY`, `FROM_EMAIL`, `CLOUDINARY_URL`, and the `GOOGLE_*`, `FACEBOOK_*` and `X_*` OAuth variables (placeholders).
+**calessa-api**: `DATABASE_URL` (managed by Heroku), `DATABASE_PRISMA_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FRONTEND_URL`, `RESEND_API_KEY`, `FROM_EMAIL`, `CLOUDINARY_URL`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and `GOOGLE_DRIVE_REDIRECT_URI` (real values, for [Google Drive copies](google-drive.md)), and the `GOOGLE_*`, `FACEBOOK_*` and `X_*` login variables (placeholders).
 
 **calessa-web**: `NEXT_PUBLIC_API_URL`, `NODE_ENV`. Optional: `FACEBOOK_APP_ID`, `NEXT_PUBLIC_SITE_URL`.
 

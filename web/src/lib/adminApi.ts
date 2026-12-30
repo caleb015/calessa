@@ -108,6 +108,10 @@ export const adminApi = {
   updateGalleryImage: (id: string, body: unknown) => patch(`/admin/gallery/${id}`, body),
   deleteGalleryImage: (id: string) => del(`/admin/gallery/${id}`),
   getGallerySettings: () => get('/admin/gallery-settings'),
+  getGoogleDrive: () => get<GoogleDriveStatus>('/admin/google-drive'),
+  connectGoogleDrive: () => post<{ url: string }>('/admin/google-drive/connect', {}),
+  retryGoogleDrive: () => post<{ requeued: number }>('/admin/google-drive/retry', {}),
+  disconnectGoogleDrive: () => del('/admin/google-drive'),
   updateGallerySettings: (body: unknown) => patch('/admin/gallery-settings', body),
 
   // Story timeline
@@ -126,3 +130,15 @@ export const adminApi = {
   exportGuestsCsv: () => `${BASE_URL}/admin/export/guests.csv`,
   exportRsvpsCsv: () => `${BASE_URL}/admin/export/rsvps.csv`,
 };
+
+/** Copying gallery photos to the couple's Google Drive (Content → Gallery). */
+export interface GoogleDriveStatus {
+  configured: boolean;
+  connected: boolean;
+  accountEmail: string | null;
+  folderUrl: string | null;
+  copied: number;
+  waiting: number;
+  failed: number;
+  lastError: string | null;
+}

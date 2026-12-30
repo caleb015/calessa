@@ -1,3 +1,4 @@
+import { DriveCopyService } from '../google-drive/drive-copy.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EVENT_SELECT } from './event-select';
@@ -13,7 +14,7 @@ const GALLERY_GUEST = { guest: { select: { primaryName: true } } } as const;
 
 @Injectable()
 export class ContentService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly driveCopy: DriveCopyService) {}
 
   // ── Events ─────────────────────────────────────────────────────────────────
 
@@ -113,9 +114,11 @@ export class ContentService {
 
   // Photos added here by the couple go on the homepage too, unless they say otherwise.
   // (Guest uploads are created elsewhere and stay gallery-only.)
-  createGalleryImage(dto: CreateGalleryImageDto) {
+  async createGalleryImage(dto: CreateGalleryImageDto) {
     // (The DTO carries every field, unset ones as undefined, so `??` rather than a spread default.)
-    return this.prisma.galleryImage.create({ data: { ...dto, showOnHomepage: dto.showOnHomepage ?? true }, include: GALLERY_GUEST });
+    const image = await this.prisma.galleryImage.create({ data: { ...dto, showOnHomepage: dto.showOnHomepage ?? true }, include: GALLERY_GUEST });
+    this.driveCopy.scheduleCopy(); // copy it to the couple's Google Drive, in the background
+    return image;
   }
 
   async updateGalleryImage(id: string, dto: UpdateGalleryImageDto) {

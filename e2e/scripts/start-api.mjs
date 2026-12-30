@@ -2,6 +2,7 @@
 // api/.e2e-dist (not dist/, which the dev server uses), and runs it with only the test settings.
 // Set E2E_SKIP_BUILD=1 to reuse the last build.
 import { execSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import pg from 'pg';
@@ -27,9 +28,21 @@ if (!process.env.E2E_SKIP_BUILD) {
   run('npx tsc -p tsconfig.build.json --outDir .e2e-dist --tsBuildInfoFile .e2e-dist/.tsbuildinfo');
 }
 
-// Run from the e2e folder, which has no .env file, so only API_ENV applies.
+// Prisma loads api/.env by itself and fills in any setting that isn't already set, so every setting
+// in api/.env that the tests don't define is set to empty: the real keys there never reach the tests.
+const devEnvFile = path.join(apiDir, '.env');
+const blanked = existsSync(devEnvFile)
+  ? Object.fromEntries(
+      readFileSync(devEnvFile, 'utf8').split(/\r?\n/)
+        .map(line => /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1])
+        .filter(key => key && !(key in API_ENV))
+        .map(key => [key, '']),
+    )
+  : {};
+
+// Run from the e2e folder (no .env there either), with only the test settings.
 const server = spawn(process.execPath, [path.join(apiDir, '.e2e-dist/main.js')], {
-  cwd: e2eDir, stdio: 'inherit', env: { PATH: process.env.PATH, ...API_ENV },
+  cwd: e2eDir, stdio: 'inherit', env: { PATH: process.env.PATH, ...blanked, ...API_ENV },
 });
 const stop = () => server.kill('SIGTERM');
 process.on('SIGTERM', stop);

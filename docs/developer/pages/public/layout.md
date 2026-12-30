@@ -29,3 +29,5 @@ The homepage draws its own navigation over the hero photo on computers, alongsid
 See [Access](../../access.md#maintenance-mode-ispublic--false) for how the API enforces maintenance.
 
 **Tests**: `maintenancePreview.test.tsx`, `siteFonts.test.tsx`.
+
+**Footer**: a muted "Privacy" link (`components/public/Footer.tsx`) under every page except `/rsvp` and `/rsvp/*`, which fit one screen. The layout reads the path from the `x-pathname` header the middleware sets. See [Privacy](privacy.md).

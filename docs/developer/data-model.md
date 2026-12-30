@@ -15,7 +15,7 @@ Guest 0..1─* Guest   "PlusOnes" via plusOneOfId (set null on delete)
 Guest 0..1─* Guest   "AddedGuests" via addedById (set null on delete)
 Guest 0..1─* GalleryImage via guestId           (set null on delete; photo kept)
 
-Single rows (id "singleton"): WeddingSettings, DetailsPage, DressCode, GallerySettings
+Single rows (id "singleton"): WeddingSettings, DetailsPage, DressCode, GallerySettings, GoogleDriveConnection
 Lists: WeddingEvent, ScheduleItem, FaqItem, StoryTimelineItem, ContactPerson, DressCodeGuideline
 ```
 
@@ -58,6 +58,9 @@ One per guest (`guestId` unique). `status` is `RsvpStatus`: `PENDING`, `ATTENDIN
 - `DetailsPage`: `headerEyebrow`, `headerTitle`, `location`, `showAddToCalendar`, `ctaEnabled`, `ctaHeading`, `ctaSubtext`, `ctaButtonLabel`.
 - `DressCode`: `enabled`, `eyebrow`, `title`, `intro`, `palette` (hex strings), `imageUrls`.
 - `GallerySettings`: `uploadsEnabled`, `requireApproval`, `heading`, `subtext`, `buttonLabel`.
+- `GoogleDriveConnection`: `refreshTokenSecret` (encrypted), `accountEmail`, `folderId`, `beforeFolderId`, `afterFolderId`. Created when the couple connects; deleted on disconnect. See [Google Drive copies](google-drive.md).
+
+`GalleryImage` also has `driveFileId`, `driveCopiedAt`, `driveError` and `driveAttempts` (default 0) for its copy in Drive.
 
 ## Content lists
 
@@ -90,5 +93,6 @@ Ordered by `displayOrder` (ascending). Most have `isPublished`; the public endpo
 - `20261121072429_guest_plus_ones`: `Guest.plusOneOfId` and its index
 - `20261121161437_guest_party_name`: `Guest.partyName`
 - `20261229034016_guest_added_by`: `Guest.addedById`, its index and foreign key (`ON DELETE SET NULL`)
+- `20261230042738_google_drive_copies`: `GalleryImage.driveFileId`, `driveCopiedAt`, `driveError`, `driveAttempts` (default 0), and the `GoogleDriveConnection` table
 
 Create migrations with `npx prisma migrate dev --name <name>` locally, read the generated SQL, and follow [Production data safety](production-data-safety.md).

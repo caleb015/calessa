@@ -46,5 +46,6 @@ What each page shows guests, and where in the dashboard you change it.
 | [FAQ](site/faq.md) | /faq |
 | [Gallery](site/gallery.md) | /gallery and /gallery/upload |
 | [Contact](site/contact.md) | /contact |
+| [Privacy](site/privacy.md) | /privacy: what the site keeps about guests, linked at the bottom of each page |
 | [Under Maintenance](site/under-maintenance.md) | What visitors see while the site is hidden |
 | [Link previews](site/link-previews.md) | How the site looks when shared on Facebook, Messenger and others |

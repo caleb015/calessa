@@ -17,8 +17,9 @@ import { PreviewModule } from './preview/preview.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { GalleryUploadsModule } from './gallery-uploads/gallery-uploads.module';
 
+import { GoogleDriveModule } from './google-drive/google-drive.module';
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, UsersModule, AuthModule, WeddingSettingsModule, GuestsModule, RsvpModule, PublicModule, AdminModule, ContentModule, SeatingModule, DetailsPageModule, PreviewModule, UploadsModule, GalleryUploadsModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, UsersModule, AuthModule, WeddingSettingsModule, GuestsModule, RsvpModule, PublicModule, AdminModule, ContentModule, SeatingModule, DetailsPageModule, PreviewModule, UploadsModule, GalleryUploadsModule, GoogleDriveModule],
   controllers: [AppController],
   providers: [AppService],
 })

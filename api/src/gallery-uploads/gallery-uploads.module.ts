@@ -1,3 +1,4 @@
+import { GoogleDriveModule } from '../google-drive/google-drive.module';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PreviewModule } from '../preview/preview.module';
@@ -6,7 +7,7 @@ import { GallerySettingsAdminController, GalleryUploadsPublicController } from '
 import { GalleryUploadsService } from './gallery-uploads.service';
 
 @Module({
-  imports: [PrismaModule, PreviewModule, UploadsModule],
+  imports: [PrismaModule, PreviewModule, UploadsModule, GoogleDriveModule],
   controllers: [GallerySettingsAdminController, GalleryUploadsPublicController],
   providers: [GalleryUploadsService],
 })

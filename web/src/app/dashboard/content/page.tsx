@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, useCallback, useId, useRef } from 'react';
+import { Suspense, useEffect, useState, useCallback, useId, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { adminApi } from '@/lib/adminApi';
 import ImagePreview from '@/components/dashboard/ImagePreview';
 import ImageUploadButton from '@/components/dashboard/ImageUploadButton';
 import ImageListField from '@/components/dashboard/ImageListField';
 import GallerySettingsEditor from '@/components/dashboard/GallerySettingsEditor';
+import GoogleDriveCard from '@/components/dashboard/GoogleDriveCard';
 import { fitHeightUrl, thumbnailUrl } from '@/lib/upload';
 import DetailsPageEditor from '@/components/dashboard/DetailsPageEditor';
 import DressCodeSettingsEditor from '@/components/dashboard/DressCodeSettingsEditor';
@@ -184,7 +186,7 @@ const SECTIONS: SectionConfig[] = [
     // Photos the couple adds are published and on the homepage straight away (guest uploads are not).
     newDefaults: { isPublished: true, showOnHomepage: true },
     bulkImageUpload: true,
-    header: <GallerySettingsEditor />,
+    header: <><GoogleDriveCard /><GallerySettingsEditor /></>,
     emptyLabel: 'photos',
     fields: [
       { key: 'imageUrl', label: 'Image URL', type: 'image', required: true, placeholder: 'Upload an image or paste a link' },
@@ -376,8 +378,19 @@ function FormField({
   );
 }
 
+/** useSearchParams needs a Suspense boundary for the production build. */
 export default function ContentPage() {
-  const [activeTab, setActiveTab] = useState(SECTIONS[0].key);
+  return (
+    <Suspense fallback={<div className="p-4 md:p-8 text-gray-400 text-sm">Loading...</div>}>
+      <ContentPageInner />
+    </Suspense>
+  );
+}
+
+function ContentPageInner() {
+  // ?tab=gallery opens that tab (Google Drive sends the couple back there after connecting).
+  const requestedTab = useSearchParams()?.get('tab');
+  const [activeTab, setActiveTab] = useState(TABS.some(t => t.key === requestedTab) ? requestedTab! : SECTIONS[0].key);
   const [allItems, setAllItems] = useState<Record<string, Item[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -88,6 +88,11 @@ Both exports go through `csvCell()` in `admin.service.ts`: every cell is quoted,
 | GET, PATCH | `/admin/dress-code` | Dress code section settings |
 | CRUD | `/admin/dress-code-guidelines[/:id]` | |
 | GET, PATCH | `/admin/gallery-settings` | Guest photo sharing settings |
+| GET | `/admin/google-drive` | Drive copy status: `configured`, `connected`, `accountEmail`, `folderUrl`, `copied`, `waiting`, `failed`, `lastError` |
+| POST | `/admin/google-drive/connect` | `{ url }`: Google's sign-in page (503 if the client settings are missing) |
+| POST | `/admin/google-drive/retry` | Puts photos that couldn't be copied back in the queue: `{ requeued }` |
+| DELETE | `/admin/google-drive` | Disconnects (revokes at Google). 204 |
+| GET | `/google-drive/callback` | Public. Google's redirect after signing in; checks the signed `state`, saves the connection, redirects to the dashboard. See [Google Drive copies](google-drive.md) |
 | CRUD | `/admin/events[/:id]` | |
 | CRUD | `/admin/schedule[/:id]` | |
 | CRUD | `/admin/faqs[/:id]` | |

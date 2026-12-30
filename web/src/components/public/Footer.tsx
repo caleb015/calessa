@@ -1,12 +1,12 @@
-export default function Footer({ coupleNames }: { coupleNames?: string }) {
+import Link from 'next/link';
+
+/** A quiet line at the bottom of public pages, with the Privacy link (not on the RSVP page, which fits one screen). */
+export default function Footer() {
   return (
-    <footer className="relative z-20 mt-16 text-center text-sm bg-[var(--foreground)] shadow-[0_-8px_32px_rgba(0,0,0,0.8)]">
-      <div className="py-6">
-        <p className="font-serif text-base text-[var(--background)] mb-1">
-          {coupleNames ?? 'Caleb & Raissa'}
-        </p>
-        <p className="text-[var(--muted)]">We can&apos;t wait to celebrate with you.</p>
-      </div>
+    <footer className="py-8 text-center text-xs">
+      <Link href="/privacy" className="text-[var(--muted)] underline underline-offset-2 hover:text-[var(--foreground)]">
+        Privacy
+      </Link>
     </footer>
   );
 }

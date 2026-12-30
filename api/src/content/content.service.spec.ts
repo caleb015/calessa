@@ -1,3 +1,4 @@
+import { DriveCopyService } from '../google-drive/drive-copy.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { ContentService } from './content.service';
@@ -12,12 +13,15 @@ const mockPrisma = {
   contactPerson: { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
 };
 
+// Copying to Google Drive happens in the background; here we only check it's asked for.
+const mockDriveCopy = { scheduleCopy: jest.fn() };
+
 describe('ContentService', () => {
   let service: ContentService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ContentService, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [ContentService, { provide: PrismaService, useValue: mockPrisma }, { provide: DriveCopyService, useValue: mockDriveCopy }],
     }).compile();
     service = module.get<ContentService>(ContentService);
     jest.clearAllMocks();
@@ -60,6 +64,15 @@ describe('ContentService', () => {
       await service.createEvent({ tagline: 'Ceremony', title: 'Ceremony', startTime: '2026-12-31T17:00:00.000Z' });
       const { data } = mockPrisma.weddingEvent.create.mock.calls[0][0];
       expect(data.startTime).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('gallery photos and Google Drive', () => {
+    it('asks for each new photo to be copied to Google Drive', async () => {
+      mockPrisma.galleryImage.create.mockResolvedValue({ id: 'g1' });
+      mockDriveCopy.scheduleCopy.mockClear();
+      await service.createGalleryImage({ imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/a.jpg' } as never);
+      expect(mockDriveCopy.scheduleCopy).toHaveBeenCalledTimes(1);
     });
   });
 });

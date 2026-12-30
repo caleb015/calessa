@@ -18,6 +18,7 @@ For how to *use* the site (the couple's view), see the [couple's guide](../guide
 | [API reference](api-reference.md) | Every endpoint, grouped by module |
 | [Access: admin, preview and maintenance](access.md) | Login, JWTs, the preview token, Under Maintenance mode |
 | [Image and font uploads](uploads.md) | Signed direct-to-Cloudinary uploads, guest photo sharing |
+| [Google Drive copies](google-drive.md) | Copying every gallery photo to the couple's Google Drive, connecting, setup |
 | [Invitation email](email.md) | Template, placeholders, sending through Resend |
 | [Link previews](link-previews.md) | Open Graph tags, `og:url` middleware, Facebook caching |
 | [Testing](testing.md) | Unit, end-to-end, website and browser tests, what they need, and the GitHub workflow |
@@ -41,6 +42,7 @@ Each page doc lists the route, files, API calls, data it reads and writes, and b
 | [FAQ](pages/public/faq.md) | `/faq` |
 | [Gallery](pages/public/gallery.md) | `/gallery`, `/gallery/upload` |
 | [Contact](pages/public/contact.md) | `/contact` |
+| [Privacy](pages/public/privacy.md) | `/privacy`, and the footer link |
 
 ### Dashboard (`web/src/app/dashboard/`)
 

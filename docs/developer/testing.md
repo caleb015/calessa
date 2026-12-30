@@ -11,7 +11,7 @@ Four suites. Run them all before deploying; GitHub also runs them on every push 
 | API end-to-end | `api/test/*.e2e-spec.ts` (supertest against the real app) | `cd api && npm run test:e2e` | The test database (Docker, port 5434), migrated with `npm run test:e2e:setup` |
 | Browser | `e2e/tests/*.spec.ts` (Playwright: a real browser on the real website and API) | `cd e2e && npx playwright test` | Docker (port 5434); `npm ci` and `npx playwright install chromium` in `e2e/` once |
 
-At the time of writing: 560 website tests, 288 API unit tests, 342 end-to-end tests, and 23 browser tests.
+At the time of writing: 575 website tests, 308 API unit tests, 354 end-to-end tests, and 26 browser tests.
 
 Also run `npx tsc --noEmit` and `npx eslint <changed files>` in `web/`. In `api/`, `npx tsc --noEmit -p tsconfig.json`. The API has older Prettier lint errors that aren't yours; only fix what you touch.
 
@@ -21,7 +21,7 @@ The other suites check each piece on its own; these check that the pieces work t
 
 **How a run works** (`e2e/playwright.config.ts`):
 - It starts its own API on port **3201** and website on **3200** (`e2e/scripts/start-api.mjs`, `start-web.mjs`), against the **`calessa_browser`** database on the Docker test server (created and migrated automatically). The dev site on 3000/3001 and its data are never touched.
-- The API is built into `api/.e2e-dist` and run from `e2e/`, with every setting given in `e2e/config.mjs` (dummy Resend and Cloudinary keys), so it never reads `api/.env` and its real keys.
+- The API is built into `api/.e2e-dist` and run from `e2e/`, with every setting given in `e2e/config.mjs` (dummy Resend and Cloudinary keys). **Prisma loads `api/.env` by itself** and fills in any setting that isn't set, so `start-api.mjs` sets every other key found in `api/.env` to empty: real keys (email, Google Drive) never reach the tests.
 - The website is built into `web/.next-e2e` (`distDir` from `NEXT_DIST_DIR`), so it doesn't break the running dev server's styles. The build rewrites `web/next-env.d.ts` and `web/tsconfig.json`; the script puts both back.
 - Each test empties the database and sets up its own example guests (`e2e/support/`: `admin` fixture, `signIn()`, `openInvitation()`). Tests run one at a time.
 - `E2E_SKIP_BUILD=1 npx playwright test` reuses the last builds (about 1 minute instead of 5). Rebuild after changing app code. `npx playwright test --headed` shows the browser; failures save a screenshot and trace in `e2e/test-results/`.
@@ -40,6 +40,7 @@ The other suites check each piece on its own; these check that the pieces work t
 - `api/.env.test` points at `localhost:5434/calessa_test`, from the `db-test` service in `docker-compose.yml`. If Docker isn't running, every test fails with "Can't reach database server at localhost:5434".
 - The tests create and clean up their own rows. They register a throwaway admin with an `e2e+…@` email and delete it afterwards.
 - They use the same `ValidationPipe` settings as `main.ts`, so validation behaves as in production.
+- `test/setup-env.ts` loads `.env.test`, then sets every other key in `api/.env` to empty, because the app and Prisma would otherwise fill them in from `api/.env` (your real Resend and Google Drive keys).
 
 ## Website test patterns
 

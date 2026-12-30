@@ -224,6 +224,14 @@ model GalleryImage {
   /// Deleting the guest keeps the photo.
   guestId        String?
   guest          Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  /// Copy in the couple's Google Drive (see GoogleDriveConnection). Empty until copied; a copy is never
+  /// moved or deleted by the site.
+  driveFileId    String?
+  driveCopiedAt  DateTime?
+  /// Why the last copy attempt failed, in plain words; cleared once copied.
+  driveError     String?
+  /// Failed copy attempts so far; the background copier gives up after a few until "Retry" is pressed.
+  driveAttempts  Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -334,4 +342,19 @@ model DressCodeGuideline {
   displayOrder Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+/// The couple's Google Drive, where gallery photos are copied (single row, id "singleton", created when
+/// they connect from the dashboard). Access is limited to files the site creates (drive.file).
+model GoogleDriveConnection {
+  id                 String   @id
+  /// Google's refresh token, encrypted (AES-256-GCM); never sent to the dashboard.
+  refreshTokenSecret String
+  accountEmail       String?
+  /// The main "Raissa & Caleb Wedding" folder and its two subfolders.
+  folderId           String
+  beforeFolderId     String
+  afterFolderId      String
+  connectedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }
