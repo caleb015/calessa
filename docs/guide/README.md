@@ -4,6 +4,8 @@ This guide explains how to run the wedding website at **raissaandcaleb.com**: wh
 
 If you're a developer, see the [developer documentation](../developer/README.md) instead.
 
+The screenshots in this guide use made-up example guests, not your real ones.
+
 ## Start here
 
 - [Getting started](getting-started.md): logging in, finding your way around, saving changes

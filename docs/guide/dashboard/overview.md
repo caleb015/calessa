@@ -4,6 +4,8 @@
 
 The first page you see after logging in. It shows where things stand at a glance.
 
+![The Overview page](../images/dashboard-overview.jpg)
+
 ## The numbers
 
 | Card | What it counts |

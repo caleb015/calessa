@@ -27,7 +27,7 @@ Hero → Countdown → Welcome → Story peek → Moments → Event highlights �
 - Colours come from `--overlay-text` and `--overlay-scrim`; the names use the `font-hero` font.
 - Dates are formatted in `Asia/Manila`.
 
-**Moments** (`components/public/MomentsSlider.tsx`): a row that drifts slowly by itself and can be swiped, dragged, scrolled or stepped with arrows. It pauses drifting after interaction. Further photos are fetched from `/public/gallery/homepage?offset&limit&seed` as it moves; the `seed` keeps a shuffled order stable during one visit when `homepageGalleryShuffle` is on.
+**Moments** (`components/public/MomentsSlider.tsx`): a row that drifts slowly by itself and can be swiped, dragged, scrolled or stepped with arrows. It pauses drifting after interaction. Further photos are fetched from `/public/gallery/homepage?offset&limit&seed` as it moves; the `seed` keeps a shuffled order stable during one visit when `homepageGalleryShuffle` is on. Each photo's shape is learned as it loads, through a **stable** ref callback per photo (`shapeRefs`, made again only when the photo list changes): a new callback on every render made React call it after every render, and for photos already in the browser's cache that updated state and rendered again, an endless loop (React error #185) on a return visit.
 
 **Images** go through `optimizedImageUrl()` in `lib/upload.ts`.
 

@@ -28,6 +28,8 @@ Most tabs are a list of items:
 
 ## Events
 
+![Event cards in Content, showing when, where and the map link](../images/content-events.jpg)
+
 The parts of the day with a place and time, such as the ceremony and the reception. Each has: **Tagline** (such as "Where forever begins"), **Title** (required), **Venue**, **Address**, **Start Time**, **End Time**, **Map URL** (a Google Maps link), **Notes**, **Display Order**, and **Show on homepage** (adds it to the homepage's Event Highlights).
 
 Every event shows on the [Details](../site/details.md) page. Events have no Published switch.

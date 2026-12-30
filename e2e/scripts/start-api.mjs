@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import pg from 'pg';
-import { API_ENV, DB_URL } from '../config.mjs';
+import { API_ENV, DB_URL, SCREENSHOT_ENV } from '../config.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const e2eDir = path.resolve(here, '..');
@@ -42,7 +42,7 @@ const blanked = existsSync(devEnvFile)
 
 // Run from the e2e folder (no .env there either), with only the test settings.
 const server = spawn(process.execPath, [path.join(apiDir, '.e2e-dist/main.js')], {
-  cwd: e2eDir, stdio: 'inherit', env: { PATH: process.env.PATH, ...blanked, ...API_ENV },
+  cwd: e2eDir, stdio: 'inherit', env: { PATH: process.env.PATH, ...blanked, ...API_ENV, ...(process.env.E2E_SCREENSHOTS && SCREENSHOT_ENV) },
 });
 const stop = () => server.kill('SIGTERM');
 process.on('SIGTERM', stop);

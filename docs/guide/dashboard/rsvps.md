@@ -4,6 +4,10 @@
 
 Every reply guests have sent. The second tab, **Invitation Email**, is covered in [Invitation email](invitation-email.md).
 
+![The RSVPs page](../images/rsvps.jpg)
+
+*The red outline marks Export CSV.*
+
 ## Responses
 
 - **Filters** along the top: **All**, **ATTENDING**, **DECLINED**, **PENDING** (and **MAYBE**, if allowed or anyone answered it), each with its count.

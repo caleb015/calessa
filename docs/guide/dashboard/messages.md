@@ -4,6 +4,8 @@
 
 Notes guests wrote to you, and the songs they asked for, all in one place.
 
+![Messages from guests](../images/messages.jpg)
+
 - **Messages**: everything guests wrote in "Message to the couple" on their RSVP.
 - **Song Requests**: every song request from guests who are coming, ready to send to your DJ or band. A guest who declines keeps their request saved but off the list.
 

@@ -33,3 +33,12 @@ export const API_ENV = {
     [`${p}_LINK_CALLBACK_URL`, `${API_URL}/auth/link/callback/${p.toLowerCase()}`],
   ])),
 };
+
+/**
+ * Extra settings for the guide screenshots (npm run screenshots): made-up Google Drive client values so
+ * the Gallery tab shows the connected Google Drive card. No real Google is contacted.
+ */
+export const SCREENSHOT_ENV = {
+  GOOGLE_DRIVE_CLIENT_ID: 'example-client.apps.googleusercontent.com',
+  GOOGLE_DRIVE_CLIENT_SECRET: 'example-secret',
+};

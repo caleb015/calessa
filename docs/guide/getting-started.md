@@ -4,6 +4,8 @@
 
 ## Logging in
 
+![The login page](images/login.jpg)
+
 1. Go to **raissaandcaleb.com/login**.
 2. Enter your email and password, then press **Sign In**.
 
@@ -12,6 +14,10 @@ You'll land on the dashboard's [Overview](dashboard/overview.md). You stay logge
 Use your email and password. The login page also shows Google, Facebook and X buttons, but those aren't set up on the live site, so they won't work.
 
 ## Finding your way around
+
+<img src="images/phone-dashboard-menu.jpg" alt="The dashboard menu on a phone" width="300">
+
+*On a phone, the menu opens from the button at the top left.*
 
 The menu on the left lists every dashboard page: **Overview, Settings, Guests, RSVPs, Dietary, Seating, Content, Slideshow, Messages, Preview**. **Profile** at the bottom opens [your account](dashboard/profile.md).
 

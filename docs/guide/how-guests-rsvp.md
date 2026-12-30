@@ -13,7 +13,13 @@ There are two ways a guest can get their RSVP link:
 
 ## 2. They open their RSVP page
 
-- **With their own link**, they go straight to their invitation.
+![The RSVP page: Odie, with the guest's code filled in](images/rsvp-odie.jpg)
+
+*The red outline marks Odie's nose, which guests tap to open their invitation.*
+
+<img src="images/phone-rsvp.jpg" alt="The RSVP page on a phone" width="300">
+
+- **With their own link**, Odie's page opens with their code already filled in; they boop his nose to open the invitation. Once they've replied, the link opens their invitation straight away.
 - **Through the RSVP page** (raissaandcaleb.com/rsvp, also in the site menu), they meet Odie. They type their code in the box, then **boop Odie's nose** to open the invitation. Pressing Enter doesn't open it; the note under the box lights up to show them where to tap instead.
 
 Codes work in capitals or lower case, in the box and in links, so `raissaandcaleb.com/rsvp/5zq8d6pu` works too. If the code is wrong, they see **Invitation Not Found** with a link to try another code.
@@ -25,6 +31,8 @@ The page says **"Hello, …!"** followed by the [party name](dashboard/plus-ones
 If they've replied before, a line tells them they can update their answer, and the form is filled in with what they said last time.
 
 ## 4. They fill in the form
+
+![The RSVP form, with someone else on the invitation and the reply-by date](images/rsvp-form.jpg)
 
 | Question | When it appears |
 |---|---|
@@ -42,6 +50,8 @@ An email or phone a guest gives here is also **copied onto their profile if that
 | **Song request** | When attending and song requests are switched on in Settings, optional |
 
 ## 5. They submit
+
+![The thank-you after accepting](images/rsvp-thanks.jpg)
 
 They see **"See you there!"** if attending, or a thank-you note if not. Their answer appears straight away in [RSVPs](dashboard/rsvps.md), the [Overview](dashboard/overview.md) numbers, and their [profile](dashboard/guest-profile.md).
 

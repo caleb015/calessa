@@ -4,6 +4,8 @@
 
 Add many guests at once by pasting from a spreadsheet.
 
+![Bulk Import, with two guests typed in](../images/bulk-import.jpg)
+
 ## The columns
 
 One guest per line, with the columns in this order:

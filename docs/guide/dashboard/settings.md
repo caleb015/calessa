@@ -4,6 +4,8 @@
 
 The big settings page for the whole site. The buttons at the top jump to each section. Press **Save Settings** at the bottom (or the floating **Save changes** button) when you're done. Nothing changes on the site until you save.
 
+![The top of the Settings page](../images/settings.jpg)
+
 **Leave a box empty to use the default.** For colours, the default is shown next to the box.
 
 Hover over or tap the **ⓘ** next to a label for a short explanation.

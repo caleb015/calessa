@@ -6,6 +6,10 @@ Your guest list. Each guest has their own invitation code and RSVP link.
 
 ## The list
 
+![The guest list, with plus ones under their guests](../images/guests-list.jpg)
+
+*The red outline marks the seat filter.*
+
 | Column | Meaning |
 |---|---|
 | **Name** | Click it to open the guest's [profile](guest-profile.md). Underneath: their party name, "Plus one of …", or "+2 plus ones". |
@@ -40,6 +44,8 @@ The count on the right, such as "12 of 64", shows how many match. If a plus one 
 There's no undo for deleting, so take care.
 
 ## Adding a guest
+
+![The New Guest form](../images/guests-add.jpg)
 
 Press **Add Guest**:
 

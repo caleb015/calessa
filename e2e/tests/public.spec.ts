@@ -16,4 +16,20 @@ test.describe('Public pages', () => {
     await expect(page.getByLabel('Invitation code')).toBeVisible();
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
   });
+
+  test("the homepage photo row doesn't crash when someone comes back (photos already in the browser's cache)", async ({ page, admin }) => {
+    for (const [i, imageUrl] of ['/images/hero.png', '/images/fuji-b2b.jpg', '/images/rsvp-bg.jpg', '/images/link-preview.jpg'].entries()) {
+      await admin.call('POST', '/admin/gallery', { imageUrl, title: `Photo ${i + 1}`, isPublished: true, showOnHomepage: true, displayOrder: i });
+    }
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    for (let visit = 1; visit <= 3; visit++) {
+      await page.goto('/');
+      await expect(page.getByAltText('Photo 1').first()).toBeAttached();
+      await page.waitForTimeout(1000);
+      await expect(page.getByText('Application error')).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
 });
+

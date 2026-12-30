@@ -6,6 +6,8 @@ Use this for couples, families, or anyone invited together.
 
 ## Plus ones
 
+![The Plus ones card on a guest's profile](../images/plus-ones.jpg)
+
 A **plus one** is a guest who's coming with another guest, such as Ella, who's coming with Marco. Ella is still a full guest: she has her own invitation code, her own RSVP and her own seat. She's just linked to Marco.
 
 - One guest can have **several plus ones**, for example a whole family under one person.

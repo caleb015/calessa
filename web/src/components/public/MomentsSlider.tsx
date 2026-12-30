@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RxChevronLeft, RxChevronRight } from 'react-icons/rx';
 import { publicApi } from '@/lib/api';
 import { scaledToHeightUrl } from '@/lib/upload';
@@ -73,6 +73,14 @@ export default function MomentsSlider({ photos: firstPage, total = firstPage.len
     const ratio = img.naturalWidth / img.naturalHeight;
     setRatios(prev => (prev[id] === ratio ? prev : { ...prev, [id]: ratio }));
   }, []);
+  // One unchanging ref callback per photo. A new one on every render would make React call it after every
+  // render, and for photos already loaded from the browser's cache each call updates `ratios` and renders
+  // again: an endless loop that crashed the homepage (React error #185) on a return visit.
+  // (Made again only when the list of photos changes, e.g. when more are loaded.)
+  const shapeRefs = useMemo(
+    () => Object.fromEntries(photos.map(p => [p.id, (img: HTMLImageElement | null) => learnShape(p.id, img)])),
+    [photos, learnShape],
+  );
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -345,7 +353,7 @@ export default function MomentsSlider({ photos: firstPage, total = firstPage.len
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={img => learnShape(photo.id, img)}
+        ref={shapeRefs[photo.id]}
         onLoad={e => learnShape(photo.id, e.currentTarget)}
         src={scaledToHeightUrl(photo.imageUrl, 800)}
         srcSet={`${scaledToHeightUrl(photo.imageUrl, 400)} 1x, ${scaledToHeightUrl(photo.imageUrl, 800)} 2x`}

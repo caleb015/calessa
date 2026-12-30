@@ -4,6 +4,8 @@
 
 ## The gallery
 
+![The gallery page](../images/site-gallery.jpg)
+
 All **published** photos in a grid. Guests tap a photo to see it large, then step through the rest with the arrows. More photos load as they scroll. Photos guests shared are credited "Shared by (name)". Until there are photos, it says "Photos coming soon."
 
 **To change it:** [Content → Gallery](../dashboard/gallery.md).

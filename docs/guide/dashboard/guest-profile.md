@@ -4,6 +4,8 @@
 
 Everything about one guest on one page.
 
+![A guest's profile page](../images/guest-profile.jpg)
+
 At the top, you'll see their name, code, group, party name, who they're a plus one of (click to open that guest), and their RSVP status. There are two buttons:
 
 - **Copy RSVP link**: copies their personal link.

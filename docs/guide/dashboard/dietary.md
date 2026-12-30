@@ -4,6 +4,8 @@
 
 Every guest's dietary restrictions and allergies in one list, ready for planning with your caterer.
 
+![The Dietary page](../images/dietary.jpg)
+
 They come from the **Dietary restrictions / allergies** box on the RSVP form, including what a guest wrote for their plus ones.
 
 ## The list

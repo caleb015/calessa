@@ -4,6 +4,10 @@
 
 Tables and who sits at each. The line under the heading shows how many people are seated, how many guests still need a seat, and the total seats across all tables.
 
+![The Seating page with three tables](../images/seating.jpg)
+
+*The red outline marks a guest who declined after being seated.*
+
 ## Tables
 
 Press **Add Table** and fill in any of:

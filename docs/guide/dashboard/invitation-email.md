@@ -4,6 +4,8 @@
 
 The email that sends each guest their personal RSVP link. You design it once here, then send it to guests one at a time from the [Guests](guests.md) list.
 
+![The Invitation Email editor and preview](../images/invitation-email.jpg)
+
 ## Designing it
 
 The left side has the settings, and the right side shows a live **preview** using a sample guest, "Juan dela Cruz".

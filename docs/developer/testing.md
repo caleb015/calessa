@@ -11,7 +11,7 @@ Four suites. Run them all before deploying; GitHub also runs them on every push 
 | API end-to-end | `api/test/*.e2e-spec.ts` (supertest against the real app) | `cd api && npm run test:e2e` | The test database (Docker, port 5434), migrated with `npm run test:e2e:setup` |
 | Browser | `e2e/tests/*.spec.ts` (Playwright: a real browser on the real website and API) | `cd e2e && npx playwright test` | Docker (port 5434); `npm ci` and `npx playwright install chromium` in `e2e/` once |
 
-At the time of writing: 577 website tests, 311 API unit tests, 357 end-to-end tests, and 26 browser tests.
+At the time of writing: 577 website tests, 311 API unit tests, 357 end-to-end tests, and 27 browser tests.
 
 Also run `npx tsc --noEmit` and `npx eslint <changed files>` in `web/`. In `api/`, `npx tsc --noEmit -p tsconfig.json`. The API has older Prettier lint errors that aren't yours; only fix what you touch.
 
@@ -30,6 +30,17 @@ The other suites check each piece on its own; these check that the pieces work t
 **WSL gotcha**: with `networkingMode=mirrored`, connecting to an unused IPv4 local port hangs for about 2 minutes instead of failing. Playwright checks the ports before starting the servers, so the checks use IPv6 (`[::1]`); otherwise every run waited about 4.5 minutes.
 
 **When the site changes**: a renamed button or heading breaks the test that clicks it. Update the test in the same change, like any other test.
+
+## Guide screenshots
+
+The couple's guide uses screenshots in `docs/guide/images/`, taken by `e2e/screenshots/guide.spec.ts` with a made-up example wedding (`e2e/screenshots/seed.ts`): guests, households, replies, tables, events, photos, and a pretend Google Drive connection (the run sets made-up Drive client values via `SCREENSHOT_ENV` in `e2e/config.mjs`, so no real Google is contacted).
+
+- Retake them all: `cd e2e && npm run screenshots` (about 1.5 minutes; uses `playwright.screenshots.config.ts`, the same servers as the browser tests). Not part of the tests or the GitHub workflow.
+- Laptop shots are 1280×800 JPEGs at quality 78; phone shots use a Pixel 7 screen at 1.5× density. A red outline marks the control the guide talks about (`shot(..., { highlight })`), explained in a caption under the image.
+- **Look at every image before committing**; then check the guide pages show them (they're referenced as `../images/<name>.jpg` from `dashboard/` and `site/`, `images/<name>.jpg` from the guide's top level).
+- When a page changes, retake the screenshots in the same change, and add new ones to the script and the page that describes them.
+
+Taking them first found a crash: the homepage photo row looped forever on a return visit when its photos were already in the browser's cache (React error #185). Fixed in `MomentsSlider.tsx` (stable ref callbacks); covered by `e2e/tests/public.spec.ts`.
 
 ## On GitHub
 

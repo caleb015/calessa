@@ -4,6 +4,8 @@
 
 The first page guests see. From top to bottom:
 
+![The homepage](../images/site-homepage.jpg)
+
 | Section | What it shows | Where to change it |
 |---|---|---|
 | **Hero** | The big photo with the date, your names and an RSVP button. On computers, the menu and your monogram sit across the top. | [Settings → Homepage](../dashboard/settings.md#homepage) (photo, phone photo, offsets, text placement), [The couple & dates](../dashboard/settings.md#the-couple--dates) (names, date), [Fonts](../dashboard/settings.md#fonts) (Hero names) |

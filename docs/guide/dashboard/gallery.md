@@ -4,6 +4,8 @@
 
 Your photos, plus photos guests share from the [Gallery](../site/gallery.md) page.
 
+![The Gallery tab: Google Drive, guest photo sharing, and the photos](../images/gallery-dashboard.jpg)
+
 ## Adding your own photos
 
 - **Upload photos**: choose several at once. Each becomes its own gallery item, shown straight away in the gallery and on the homepage.
@@ -37,6 +39,8 @@ Guest photos show **"Photo from (name)"**, or **"Shared by (name)"** once they h
 Guest photos never go on the homepage unless you tick **On homepage**.
 
 ## Copies in your Google Drive
+
+![The Google Drive card, connected](../images/gallery-drive.jpg)
 
 Every gallery photo, yours and your guests', is also copied into your Google Drive, full size, in a folder called **Raissa & Caleb Wedding**:
 
