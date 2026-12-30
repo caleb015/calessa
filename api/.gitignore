@@ -2,3 +2,6 @@ node_modules/
 dist/
 .env
 .env.test
+
+# Browser tests build the API here (see e2e/)
+.e2e-dist/

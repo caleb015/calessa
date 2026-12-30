@@ -6,6 +6,7 @@ import { adminApi } from '@/lib/adminApi';
 import { parseGuestRows, withoutBlanks } from '@/lib/guestImport';
 import { RxCopy, RxPencil1, RxTrash, RxPlus, RxMagnifyingGlass, RxEnvelopeClosed } from 'react-icons/rx';
 import SearchableSelect from '@/components/dashboard/SearchableSelect';
+import DownloadButton from '@/components/dashboard/DownloadButton';
 import { partyNamesOf, plusOneOfChoices, withPlusOnesNested } from '@/lib/plusOnes';
 import { matchesSeatFilter, seatText, type SeatFilter, type SeatSummary } from '@/lib/seating';
 
@@ -401,13 +402,13 @@ export default function GuestsPage() {
 
       {/* CSV export */}
       <div className="mt-4">
-        <a
-          href={adminApi.exportGuestsCsv()}
-          download="guests.csv"
+        <DownloadButton
+          url={adminApi.exportGuestsCsv()}
+          filename="guests.csv"
           className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-900"
         >
           Export guests.csv
-        </a>
+        </DownloadButton>
       </div>
     </div>
   );

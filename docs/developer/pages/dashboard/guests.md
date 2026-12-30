@@ -14,7 +14,7 @@
 | Send invitation | `POST /admin/guests/:id/send-invitation` |
 | Delete | `DELETE /admin/guests/:id` |
 | Bulk Import | `POST /admin/guests/bulk` with `{ guests: parseGuestRows(text) }` |
-| Export | link to `GET /admin/export/guests.csv` |
+| Export | `DownloadButton`: fetches `GET /admin/export/guests.csv` with the login and saves it as `guests.csv` |
 
 ## Behaviour
 
@@ -37,4 +37,4 @@ The API's `GuestsService.bulkCreate()`:
 
 It returns `{ created, skipped, errors[] }` with 1-based line numbers. The page keeps only the failed lines in the box.
 
-**Tests**: `plusOnes.test.tsx`, `guestsAdd.test.tsx`, `guestsSeat.test.tsx`, `seatingHelpers.test.ts`, `dashboardPhoneLayout.test.tsx`, `partyAroundDashboard.test.tsx`; API `guests.service.spec.ts`, `guests.e2e-spec.ts`.
+**Tests**: `downloadButton.test.tsx`, browser `e2e/tests/exports.spec.ts`, `plusOnes.test.tsx`, `guestsAdd.test.tsx`, `guestsSeat.test.tsx`, `seatingHelpers.test.ts`, `dashboardPhoneLayout.test.tsx`, `partyAroundDashboard.test.tsx`; API `guests.service.spec.ts`, `guests.e2e-spec.ts`.

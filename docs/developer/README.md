@@ -20,7 +20,7 @@ For how to *use* the site (the couple's view), see the [couple's guide](../guide
 | [Image and font uploads](uploads.md) | Signed direct-to-Cloudinary uploads, guest photo sharing |
 | [Invitation email](email.md) | Template, placeholders, sending through Resend |
 | [Link previews](link-previews.md) | Open Graph tags, `og:url` middleware, Facebook caching |
-| [Testing](testing.md) | Unit, end-to-end and website tests, and what they need |
+| [Testing](testing.md) | Unit, end-to-end, website and browser tests, what they need, and the GitHub workflow |
 | [Conventions and gotchas](conventions.md) | Patterns to follow and traps already hit |
 | [Known issues](known-issues.md) | Open problems and leftovers worth fixing |
 

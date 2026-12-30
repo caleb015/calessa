@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { adminApi } from '@/lib/adminApi';
 import { RxPencil1, RxTrash } from 'react-icons/rx';
 import InviteEmailEditor from '@/components/dashboard/InviteEmailEditor';
+import DownloadButton from '@/components/dashboard/DownloadButton';
 import { partyLabel } from '@/lib/plusOnes';
 import { alsoUpdatedMessage } from '@/lib/followers';
 
@@ -82,13 +83,13 @@ export default function RsvpsPage() {
     <div className="p-4 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-semibold text-gray-900">RSVPs</h1>
-        {tab === 'responses' && <a
-          href={adminApi.exportRsvpsCsv()}
-          download="rsvps.csv"
+        {tab === 'responses' && <DownloadButton
+          url={adminApi.exportRsvpsCsv()}
+          filename="rsvps.csv"
           className="border border-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm hover:bg-gray-50 transition-colors"
         >
           Export CSV
-        </a>}
+        </DownloadButton>}
       </div>
 
       {notice && (

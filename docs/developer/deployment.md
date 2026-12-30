@@ -14,7 +14,7 @@ Two Heroku apps, deployed from subfolders of this repo with `git subtree`. Older
 
 ## Before you deploy
 
-1. All tests pass. See [Testing](testing.md).
+1. All tests pass, locally and on GitHub (the commit has a green tick). See [Testing](testing.md).
 2. Changes are committed on `main`.
 3. **If the API change includes a migration**, follow [Production data safety](production-data-safety.md) first: back up, download the backup, rehearse, review the SQL.
 4. You're logged in: `heroku auth:whoami`. If the login has expired, run `heroku login`. Git pushes to Heroku fail with "Authentication failed" when it has.

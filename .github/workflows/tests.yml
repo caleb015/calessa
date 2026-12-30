@@ -1,0 +1,139 @@
+# Runs every test on each push and pull request, and marks the commit green or red.
+# It never deploys: deploying to Heroku stays a manual step.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  website:
+    name: Website (unit tests, types, lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint .
+      - run: npx jest
+
+  api:
+    name: API (unit and end-to-end tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: calessa_test
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_PRISMA_URL: postgresql://postgres:postgres@localhost:5434/calessa_test?schema=public
+      JWT_SECRET: e2e-test-secret
+      JWT_EXPIRES_IN: 7d
+      FRONTEND_URL: http://localhost:3000
+      RESEND_API_KEY: re_test_not_a_real_key
+      FROM_EMAIL: Tests <tests@example.com>
+      CLOUDINARY_URL: cloudinary://000000000000000:test-secret@demo
+      GOOGLE_CLIENT_ID: mock
+      GOOGLE_CLIENT_SECRET: mock
+      GOOGLE_AUTH_URL: http://localhost:8080/authorize
+      GOOGLE_TOKEN_URL: http://localhost:8080/token
+      GOOGLE_USERINFO_URL: http://localhost:8080/userinfo
+      GOOGLE_CALLBACK_URL: http://localhost:3001/auth/callback/google
+      GOOGLE_LINK_CALLBACK_URL: http://localhost:3001/auth/link/callback/google
+      FACEBOOK_APP_ID: mock
+      FACEBOOK_APP_SECRET: mock
+      FACEBOOK_AUTH_URL: http://localhost:8080/authorize
+      FACEBOOK_TOKEN_URL: http://localhost:8080/token
+      FACEBOOK_USERINFO_URL: http://localhost:8080/userinfo
+      FACEBOOK_CALLBACK_URL: http://localhost:3001/auth/callback/facebook
+      FACEBOOK_LINK_CALLBACK_URL: http://localhost:3001/auth/link/callback/facebook
+      X_API_KEY: mock
+      X_API_SECRET: mock
+      X_AUTH_URL: http://localhost:8080/authorize
+      X_TOKEN_URL: http://localhost:8080/token
+      X_USERINFO_URL: http://localhost:8080/userinfo
+      X_CALLBACK_URL: http://localhost:3001/auth/callback/x
+      X_LINK_CALLBACK_URL: http://localhost:3001/auth/link/callback/x
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npx jest
+      - name: Set up the test database
+        run: npx prisma migrate deploy
+      - run: npm run test:e2e
+
+  browser:
+    name: Browser tests (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+        working-directory: api
+      - run: npx prisma generate
+        working-directory: api
+      - run: npm ci
+        working-directory: web
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      # Starts its own API and website on ports 3200/3201 against the calessa_browser database (see e2e/config.mjs).
+      - run: npx playwright test
+        working-directory: e2e
+      - name: Keep the report and failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7

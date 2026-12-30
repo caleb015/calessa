@@ -13,7 +13,7 @@ Two tabs:
 | Load | `GET /admin/rsvps` (with guest and `plusOneOf`), `GET /admin/settings` for `allowMaybe` |
 | Edit status (pencil) | `PATCH /admin/rsvps/:id` `{ status, attendeeCount }`. If the reply's `alsoUpdated` is not empty, a dismissible blue message names them (`alsoUpdatedMessage()` in `web/src/lib/followers.ts`). |
 | Delete | `DELETE /admin/rsvps/:id`, after a confirm |
-| Export CSV | link to `GET /admin/export/rsvps.csv` |
+| Export CSV | `DownloadButton` (`components/dashboard/DownloadButton.tsx`): fetches `GET /admin/export/rsvps.csv` with the login (`authFetch`) and saves it as `rsvps.csv`. A plain link can't send the login header and showed "Unauthorized" (fixed 2026-12-30). |
 
 - Status filter buttons with counts; MAYBE only when allowed.
 - Clicking a row expands its other answers.
@@ -25,4 +25,4 @@ Two tabs:
 
 `components/dashboard/InviteEmailEditor.tsx`. See [Invitation email](../../email.md).
 
-**Tests**: `InviteEmailEditor.test.tsx`, `partyAroundDashboard.test.tsx`, `followers.test.tsx`; API `rsvp.e2e-spec.ts`, `invite-email.e2e-spec.ts`, `admin.e2e-spec.ts`.
+**Tests**: `downloadButton.test.tsx`, browser `e2e/tests/exports.spec.ts`, `InviteEmailEditor.test.tsx`, `partyAroundDashboard.test.tsx`, `followers.test.tsx`; API `rsvp.e2e-spec.ts`, `invite-email.e2e-spec.ts`, `admin.e2e-spec.ts`.
