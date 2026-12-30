@@ -1,3 +1,4 @@
+import { mainFolderName } from './drive-config';
 import { driveFileName, extensionOf, folderFor, manilaDay, originalPhotoUrl } from './drive-naming';
 import { decryptToken, encryptToken, makeState, readState } from './secrets';
 
@@ -81,5 +82,20 @@ describe('sign-in state', () => {
     expect(readState(`${payload}.`, 'secret', now)).toBeNull();
     expect(readState(undefined, 'secret', now)).toBeNull();
     expect(readState('not-a-state', 'secret', now)).toBeNull();
+  });
+});
+
+describe('mainFolderName', () => {
+  it('is the real folder for the live site', () => {
+    expect(mainFolderName(undefined, 'https://raissaandcaleb.com')).toBe('Raissa & Caleb Wedding');
+    expect(mainFolderName(undefined, undefined)).toBe('Raissa & Caleb Wedding');
+  });
+  it('is a separate test folder when the site runs on a computer', () => {
+    for (const url of ['http://localhost:3000', 'http://127.0.0.1:3200', 'http://wedding.local'])
+      expect(mainFolderName(undefined, url)).toBe('Raissa & Caleb Wedding (local test)');
+  });
+  it('can be set explicitly', () => {
+    expect(mainFolderName('  Staging Photos ', 'http://localhost:3000')).toBe('Staging Photos');
+    expect(mainFolderName('   ', 'https://raissaandcaleb.com')).toBe('Raissa & Caleb Wedding');
   });
 });

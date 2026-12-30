@@ -83,13 +83,35 @@ describe('Google Drive card', () => {
     admin.getGoogleDrive.mockResolvedValueOnce(status()).mockResolvedValue(status({ connected: false }));
     render(<GoogleDriveCard />);
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
-    expect(screen.getByText('Stop copying to Google Drive? Photos already there stay there.')).toBeInTheDocument();
+    expect(screen.getByText(/^Stop copying to Google Drive\? Photos already there stay there\. This only stops this site/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(admin.disconnectGoogleDrive).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
     await userEvent.click(screen.getByRole('button', { name: 'Yes, disconnect' }));
     expect(admin.disconnectGoogleDrive).toHaveBeenCalled();
     expect(await screen.findByRole('button', { name: 'Connect Google Drive' })).toBeInTheDocument();
+  });
+
+  it('shows how connecting went only once: it takes it out of the address, and hides it after Disconnect', async () => {
+    admin.getGoogleDrive.mockResolvedValueOnce(status()).mockResolvedValue(status({ connected: false }));
+    window.history.replaceState(null, '', '/dashboard/content?tab=gallery&drive=connected');
+    search = new URLSearchParams('tab=gallery&drive=connected');
+    render(<GoogleDriveCard />);
+    expect(screen.getByRole('status')).toHaveTextContent('Google Drive is connected.');
+    expect(window.location.search).toBe('?tab=gallery'); // a refresh won't show it again
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    expect(screen.getByText(/myaccount\.google\.com\/permissions/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, disconnect' }));
+    expect(await screen.findByRole('button', { name: 'Connect Google Drive' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('never says "connected" when it is not, even if the address says so', async () => {
+    admin.getGoogleDrive.mockResolvedValue(status({ connected: false }));
+    search = new URLSearchParams('tab=gallery&drive=connected');
+    render(<GoogleDriveCard />);
+    expect(await screen.findByRole('button', { name: 'Connect Google Drive' })).toBeInTheDocument();
+    expect(screen.queryByText(/Google Drive is connected/)).not.toBeInTheDocument();
   });
 
   it('says how connecting went when Google sends the couple back', async () => {

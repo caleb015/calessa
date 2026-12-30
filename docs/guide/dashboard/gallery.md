@@ -55,7 +55,7 @@ At the top of the Gallery tab, the **Google Drive** card:
 
 - **Connect Google Drive** takes you to Google to sign in and allow access. The site can only see and add the files it creates; it can't see anything else in your Drive. Google may warn that the app isn't verified; choose **Advanced → Go to Raissa & Caleb Wedding**.
 - Once connected, it shows the account, a link to the folder, and how many photos are **copied**, **waiting**, or **couldn't be copied**, with the reason and a **Try again** button.
-- **Disconnect** stops copying. Photos already in Drive stay there. Connecting again uses the same folder.
+- **Disconnect** stops this site copying. Photos already in Drive stay there, and connecting again uses the same folder. It doesn't remove the site's access from your Google account; to do that, remove "Raissa & Caleb Wedding" at myaccount.google.com/permissions (then connect again on the site if you want copying back).
 
 If the card says copying "isn't set up on the server yet", the developer needs to add the Google Cloud settings (see the developer docs).
 

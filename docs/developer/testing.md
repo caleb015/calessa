@@ -11,7 +11,7 @@ Four suites. Run them all before deploying; GitHub also runs them on every push 
 | API end-to-end | `api/test/*.e2e-spec.ts` (supertest against the real app) | `cd api && npm run test:e2e` | The test database (Docker, port 5434), migrated with `npm run test:e2e:setup` |
 | Browser | `e2e/tests/*.spec.ts` (Playwright: a real browser on the real website and API) | `cd e2e && npx playwright test` | Docker (port 5434); `npm ci` and `npx playwright install chromium` in `e2e/` once |
 
-At the time of writing: 575 website tests, 308 API unit tests, 354 end-to-end tests, and 26 browser tests.
+At the time of writing: 577 website tests, 311 API unit tests, 357 end-to-end tests, and 26 browser tests.
 
 Also run `npx tsc --noEmit` and `npx eslint <changed files>` in `web/`. In `api/`, `npx tsc --noEmit -p tsconfig.json`. The API has older Prettier lint errors that aren't yours; only fix what you touch.
 

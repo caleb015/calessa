@@ -71,7 +71,7 @@ export class GoogleDriveService {
       const accountEmail = await this.client.accountEmail(accessToken);
       const folder = (name: string, parent?: string) =>
         this.client.findFolder(accessToken, name, parent).then(id => id ?? this.client.createFolder(accessToken, name, parent));
-      const folderId = await folder(FOLDER_NAMES.main);
+      const folderId = await folder(this.cfg.mainFolder);
       const [beforeFolderId, afterFolderId] = [await folder(FOLDER_NAMES.before, folderId), await folder(FOLDER_NAMES.after, folderId)];
       const data = { refreshTokenSecret: encryptToken(refreshToken, this.cfg.secret), accountEmail, folderId, beforeFolderId, afterFolderId };
       await this.prisma.googleDriveConnection.upsert({ where: { id: SINGLETON_ID }, update: data, create: { id: SINGLETON_ID, ...data } });
@@ -116,16 +116,14 @@ export class GoogleDriveService {
     };
   }
 
-  /** Stops copying: tells Google to drop the access and forgets it. Photos already in Drive stay there. */
+  /**
+   * Stops copying: this site forgets its access. Photos already in Drive stay there.
+   * It deliberately doesn't ask Google to cancel the access: the live site and a local copy share one
+   * Google account and client, and Google can cancel the app's access for the whole account, which would
+   * cut off the other copy too. The couple can remove it completely in their Google account settings.
+   */
   async disconnect(): Promise<void> {
-    const conn = await this.connection();
-    if (!conn) return;
-    try {
-      await this.client.revoke(decryptToken(conn.refreshTokenSecret, this.cfg.secret));
-    } catch {
-      // Can't decrypt (e.g. the secret changed): forget it anyway.
-    }
-    await this.prisma.googleDriveConnection.delete({ where: { id: SINGLETON_ID } });
+    await this.prisma.googleDriveConnection.deleteMany({ where: { id: SINGLETON_ID } });
     this.cachedToken = null;
   }
 }

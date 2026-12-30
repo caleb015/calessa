@@ -15,7 +15,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** Content → Gallery: connect Google Drive, see how many photos are copied, retry, disconnect. */
 export default function GoogleDriveCard() {
-  const result = RESULTS[useSearchParams()?.get('drive') ?? ''];
+  // How connecting went, when Google sends the couple back (?drive=…). Shown once: it's taken out of the
+  // address straight away, so refreshing doesn't show it again, and hidden once they do something else.
+  const params = useSearchParams();
+  const [result, setResult] = useState<{ text: string; good: boolean } | null>(() => RESULTS[params?.get('drive') ?? ''] ?? null);
   const [status, setStatus] = useState<GoogleDriveStatus | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,6 +33,13 @@ export default function GoogleDriveCard() {
 
   useEffect(load, [load]);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('drive')) return;
+    url.searchParams.delete('drive');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
+
   // While photos are waiting, keep the counts fresh.
   const waiting = status?.connected && status.waiting > 0;
   useEffect(() => {
@@ -41,6 +51,7 @@ export default function GoogleDriveCard() {
   const act = async (action: () => Promise<unknown>, failure: string) => {
     setBusy(true);
     setError('');
+    setResult(null);
     try {
       await action();
     } catch {
@@ -74,7 +85,8 @@ export default function GoogleDriveCard() {
         Removing a photo here keeps its copy in Drive.
       </p>
 
-      {result && (
+      {/* Never say "connected" once it isn't (e.g. after disconnecting). */}
+      {result && !(result.good && status && !status.connected) && (
         <p role="status" className={`mt-3 text-sm rounded px-3 py-2 ${result.good ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`}>{result.text}</p>
       )}
 
@@ -113,7 +125,10 @@ export default function GoogleDriveCard() {
             )}
             {confirming ? (
               <div className="flex flex-wrap items-center gap-2 bg-gray-50 border border-gray-200 rounded px-3 py-2">
-                <span className="text-gray-700">Stop copying to Google Drive? Photos already there stay there.</span>
+                <span className="text-gray-700">
+                  Stop copying to Google Drive? Photos already there stay there. This only stops this site; to remove its access to your
+                  Google account completely, remove &ldquo;Raissa &amp; Caleb Wedding&rdquo; at myaccount.google.com/permissions.
+                </span>
                 <button type="button" onClick={disconnect} disabled={busy} className={`${btn} border-red-300 text-red-700 hover:bg-red-50`}>Yes, disconnect</button>
                 <button type="button" onClick={() => setConfirming(false)} className={`${btn} border-gray-300 text-gray-600 hover:bg-white`}>Cancel</button>
               </div>

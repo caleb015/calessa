@@ -7,6 +7,8 @@ import { GoogleDriveService, MAX_DRIVE_ATTEMPTS } from './google-drive.service';
 const SWEEP_MS = 5 * 60_000;
 const BATCH = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** After this, a claim on a photo counts as abandoned and another run may copy it. */
+const CLAIM_MS = 10 * 60_000;
 
 /**
  * Copies gallery photos into the couple's Google Drive, in the background: soon after a photo is added
@@ -85,7 +87,7 @@ export class DriveCopyService implements OnModuleInit, OnModuleDestroy {
     const fail = (error: string, giveUp = false) =>
       this.prisma.galleryImage.update({
         where: { id: photo.id },
-        data: { driveError: error.slice(0, 300), driveAttempts: giveUp ? MAX_DRIVE_ATTEMPTS : { increment: 1 } },
+        data: { driveError: error.slice(0, 300), driveAttempts: giveUp ? MAX_DRIVE_ATTEMPTS : { increment: 1 }, driveClaimedAt: null },
       });
 
     const url = originalPhotoUrl(photo.imageUrl);
@@ -93,17 +95,16 @@ export class DriveCopyService implements OnModuleInit, OnModuleDestroy {
       await fail('This isn\'t an uploaded photo, so it can\'t be copied.', true);
       return false;
     }
+    // Claim it first, in one step only one server can win, so two servers never copy the same photo.
+    if (!(await this.claim(photo.id))) return false;
     try {
-      const download = await fetch(url);
-      if (!download.ok) throw new DriveError(`Couldn't download the photo from the gallery (${download.status}).`);
-      const body = Buffer.from(await download.arrayBuffer());
-      const contentType = download.headers.get('content-type')?.split(';')[0] || 'image/jpeg';
-      const folderId = folderFor(photo.createdAt, weddingDate) === 'after' ? conn.afterFolderId : conn.beforeFolderId;
-      const name = driveFileName(photo.createdAt, photo.guest?.primaryName, await this.numberOf(photo), extensionOf(url));
-      const fileId = await this.drive.client.uploadFile(await this.drive.accessToken(), folderId, name, contentType, body);
+      const token = await this.drive.accessToken();
+      // An earlier attempt may have reached Drive without being recorded (a lost reply, a restart):
+      // use that file instead of making a second copy.
+      const fileId = (await this.drive.client.findPhotoFile(token, photo.id)) ?? await this.upload(photo, url, token, conn, weddingDate);
       await this.prisma.galleryImage.update({
         where: { id: photo.id },
-        data: { driveFileId: fileId, driveCopiedAt: new Date(), driveError: null },
+        data: { driveFileId: fileId, driveCopiedAt: new Date(), driveError: null, driveClaimedAt: null },
       });
       return false;
     } catch (err) {
@@ -122,6 +123,33 @@ export class DriveCopyService implements OnModuleInit, OnModuleDestroy {
       await fail(message);
       return false;
     }
+  }
+
+  /** Marks a photo as being copied by this run. False if another run is copying it right now. */
+  private async claim(id: string): Promise<boolean> {
+    const now = new Date();
+    const { count } = await this.prisma.galleryImage.updateMany({
+      where: { id, driveFileId: null, OR: [{ driveClaimedAt: null }, { driveClaimedAt: { lt: new Date(now.getTime() - CLAIM_MS) } }] },
+      data: { driveClaimedAt: now },
+    });
+    return count === 1;
+  }
+
+  /** Downloads the original from the gallery and uploads it to the right folder, tagged with the photo's id. */
+  private async upload(
+    photo: { id: string; createdAt: Date; guestId: string | null; guest: { primaryName: string } | null },
+    url: string,
+    token: string,
+    conn: { beforeFolderId: string; afterFolderId: string },
+    weddingDate: Date | null,
+  ): Promise<string> {
+    const download = await fetch(url);
+    if (!download.ok) throw new DriveError(`Couldn't download the photo from the gallery (${download.status}).`);
+    const body = Buffer.from(await download.arrayBuffer());
+    const contentType = download.headers.get('content-type')?.split(';')[0] || 'image/jpeg';
+    const folderId = folderFor(photo.createdAt, weddingDate) === 'after' ? conn.afterFolderId : conn.beforeFolderId;
+    const name = driveFileName(photo.createdAt, photo.guest?.primaryName, await this.numberOf(photo), extensionOf(url));
+    return this.drive.client.uploadFile(token, folderId, name, contentType, body, photo.id);
   }
 
   /** The photo's number among that uploader's photos from the same day (Manila): 1, 2, 3… */

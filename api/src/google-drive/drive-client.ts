@@ -1,5 +1,8 @@
 import { DriveConfig } from './drive-config';
 
+/** The hidden label on each copied photo in Drive: its gallery photo's id (only this site can see it). */
+export const PHOTO_TAG = 'galleryImageId';
+
 /** A problem talking to Google, worded for the couple. `status` is Google's HTTP status, if any. */
 export class DriveError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -60,13 +63,6 @@ export class DriveClient {
     return { accessToken: t.access_token, expiresIn: t.expires_in ?? 3600 };
   }
 
-  async revoke(token: string): Promise<void> {
-    await fetch(this.cfg.revokeUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token }),
-    }).catch(() => undefined); // disconnecting still works if Google can't be reached
-  }
 
   async accountEmail(accessToken: string): Promise<string | null> {
     const res = await fetch(this.cfg.userInfoUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
@@ -95,8 +91,23 @@ export class DriveClient {
     return (await json<{ id: string }>(res, `create the folder "${name}"`)).id;
   }
 
-  /** Uploads a file into a folder (resumable upload: works for any size). Returns the new file's id. */
-  async uploadFile(accessToken: string, folderId: string, name: string, contentType: string, body: Buffer): Promise<string> {
+  /**
+   * The Drive file already holding this gallery photo, if an earlier copy reached Drive (say the reply
+   * was lost or the server restarted before it was recorded). Files are tagged with the photo's id.
+   */
+  async findPhotoFile(accessToken: string, galleryImageId: string): Promise<string | null> {
+    const q = `appProperties has { key='${PHOTO_TAG}' and value='${galleryImageId.replace(/[^A-Za-z0-9-]/g, '')}' } and trashed = false`;
+    const res = await fetch(`${this.cfg.apiUrl}/files?${new URLSearchParams({ q, fields: 'files(id)', pageSize: '1' })}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return (await json<{ files: { id: string }[] }>(res, 'check for an earlier copy')).files[0]?.id ?? null;
+  }
+
+  /**
+   * Uploads a file into a folder (resumable upload: works for any size), tagged with the gallery photo's
+   * id so it can be found again. Returns the new file's id.
+   */
+  async uploadFile(accessToken: string, folderId: string, name: string, contentType: string, body: Buffer, galleryImageId?: string): Promise<string> {
     const start = await fetch(`${this.cfg.uploadUrl}/files?uploadType=resumable&fields=id`, {
       method: 'POST',
       headers: {
@@ -105,7 +116,7 @@ export class DriveClient {
         'X-Upload-Content-Type': contentType,
         'X-Upload-Content-Length': String(body.length),
       },
-      body: JSON.stringify({ name, parents: [folderId] }),
+      body: JSON.stringify({ name, parents: [folderId], ...(galleryImageId && { appProperties: { [PHOTO_TAG]: galleryImageId } }) }),
     });
     if (!start.ok) await json(start, 'start the upload');
     const location = start.headers.get('location');

@@ -232,6 +232,9 @@ model GalleryImage {
   driveError     String?
   /// Failed copy attempts so far; the background copier gives up after a few until "Retry" is pressed.
   driveAttempts  Int      @default(0)
+  /// When a server started copying it. Others skip it meanwhile, so it isn't copied twice; a claim
+  /// older than 10 minutes counts as abandoned (the server stopped mid-copy).
+  driveClaimedAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

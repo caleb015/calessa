@@ -6,7 +6,7 @@ import { AddressInfo } from 'node:net';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { DriveCopyService } from '../src/google-drive/drive-copy.service';
-import { MAX_DRIVE_ATTEMPTS } from '../src/google-drive/google-drive.service';
+import { GoogleDriveService, MAX_DRIVE_ATTEMPTS } from '../src/google-drive/google-drive.service';
 
 /**
  * A fake Google (sign-in, Drive, revoke) and a fake photo host, so the whole flow runs for real
@@ -16,13 +16,15 @@ class FakeGoogle {
   server!: Server;
   base = '';
   folders = new Map<string, { id: string; parent?: string }>(); // key: "parent/name"
-  uploads: { name: string; parents: string[]; contentType: string; bytes: number; id: string }[] = [];
+  uploads: { name: string; parents: string[]; contentType: string; bytes: number; id: string; appProperties?: Record<string, string> }[] = [];
+  /** Slows uploads down, so two copying runs overlap. */
+  uploadDelayMs = 0;
   downloads: string[] = [];
   revoked: string[] = [];
   missingPhotos = new Set<string>();
   uploadStatus = 200;
   refreshes = 0;
-  private sessions = new Map<string, { name: string; parents: string[] }>();
+  private sessions = new Map<string, { name: string; parents: string[]; appProperties?: Record<string, string> }>();
   private n = 0;
 
   async start() {
@@ -66,6 +68,11 @@ class FakeGoogle {
       this.revoked.push(new URLSearchParams(raw.toString()).get('token') ?? '');
       return send(200, {});
     }
+    if (url.pathname === '/drive/files' && req.method === 'GET' && (url.searchParams.get('q') ?? '').includes('appProperties has')) {
+      const value = /value='([^']*)'/.exec(url.searchParams.get('q') ?? '')?.[1];
+      const file = this.uploads.find(u => u.appProperties?.galleryImageId === value);
+      return send(200, { files: file ? [{ id: file.id }] : [] });
+    }
     if (url.pathname === '/drive/files' && req.method === 'GET') {
       const q = url.searchParams.get('q') ?? '';
       const name = /name = '([^']*)'/.exec(q)?.[1];
@@ -82,11 +89,12 @@ class FakeGoogle {
     if (url.pathname === '/upload/files' && req.method === 'POST') {
       if (this.uploadStatus !== 200) return send(this.uploadStatus, { error: 'nope' });
       const session = `s${++this.n}`;
-      this.sessions.set(session, JSON.parse(raw.toString()) as { name: string; parents: string[] });
+      this.sessions.set(session, JSON.parse(raw.toString()) as { name: string; parents: string[]; appProperties?: Record<string, string> });
       return send(200, {}, { Location: `${this.base}/upload-session/${session}` });
     }
     if (url.pathname.startsWith('/upload-session/') && req.method === 'PUT') {
       const meta = this.sessions.get(url.pathname.split('/').pop()!)!;
+      if (this.uploadDelayMs) await new Promise(r => setTimeout(r, this.uploadDelayMs));
       const id = `file-${++this.n}`;
       this.uploads.push({ ...meta, contentType: String(req.headers['content-type']), bytes: raw.length, id });
       return send(200, { id });
@@ -106,6 +114,7 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let copier: DriveCopyService;
+  let moduleRefDrive: () => GoogleDriveService;
   let token: string;
   const ADMIN = { email: 'e2e+drive@example.com', password: 'e2e-password-123' };
   const PREFIX = 'DRIVEE2E';
@@ -141,6 +150,7 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
     await app.init();
     prisma = moduleRef.get(PrismaService);
     copier = moduleRef.get(DriveCopyService);
+    moduleRefDrive = () => moduleRef.get(GoogleDriveService);
     await clean();
     // Photos left by other test files count as already copied, so only this file's photos are copied here.
     await prisma.galleryImage.updateMany({ where: { driveFileId: null }, data: { driveFileId: 'copied-elsewhere' } });
@@ -199,7 +209,8 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
     const conn = await prisma.googleDriveConnection.findUniqueOrThrow({ where: { id: 'singleton' } });
     expect(conn.refreshTokenSecret).not.toContain('refresh-secret-1');
     expect(conn.accountEmail).toBe('couple@example.com');
-    expect(google.folders.get('/Raissa & Caleb Wedding')?.id).toBe(conn.folderId);
+    // Tests run with a localhost website address, so it's the local-test folder.
+    expect(google.folders.get('/Raissa & Caleb Wedding (local test)')?.id).toBe(conn.folderId);
     expect(google.folders.get(`${conn.folderId}/Before the Wedding`)?.id).toBe(conn.beforeFolderId);
     expect(google.folders.get(`${conn.folderId}/Wedding Day & After`)?.id).toBe(conn.afterFolderId);
     const status = await request(app.getHttpServer()).get('/admin/google-drive').set('Authorization', token).expect(200);
@@ -239,7 +250,9 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
     }));
     expect(google.uploads.every(u => u.contentType === 'image/jpeg' && u.bytes === 'fake-jpeg-bytes'.length)).toBe(true);
     const saved = await prisma.galleryImage.findMany({ where: { title: { startsWith: PREFIX } } });
-    expect(saved.every(p => p.driveFileId?.startsWith('file-') && p.driveCopiedAt && !p.driveError)).toBe(true);
+    expect(saved.every(p => p.driveFileId?.startsWith('file-') && p.driveCopiedAt && !p.driveError && !p.driveClaimedAt)).toBe(true);
+    // Each Drive file is tagged with its gallery photo, so it can be found again.
+    for (const p of saved) expect(google.uploads.find(u => u.id === p.driveFileId)?.appProperties).toEqual({ galleryImageId: p.id });
 
     // Access was renewed once for the whole run, not once per photo.
     expect(google.refreshes).toBe(1);
@@ -250,12 +263,52 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
     expect(google.uploads.length).toBe(count);
   });
 
+  it("doesn't copy again when an earlier copy reached Drive but wasn't recorded (a lost reply, a restart)", async () => {
+    const photo = await prisma.galleryImage.create({ data: { title: `${PREFIX} lost-reply`, imageUrl: photoUrl('lost-reply') } });
+    // The earlier attempt saved the file in Drive, then the reply never came back.
+    google.uploads.push({ name: 'earlier.jpg', parents: ['x'], contentType: 'image/jpeg', bytes: 1, id: 'file-earlier', appProperties: { galleryImageId: photo.id } });
+    const [uploads, downloads] = [google.uploads.length, google.downloads.length];
+    await copier.copyPending();
+    expect(google.uploads.length).toBe(uploads);
+    expect(google.downloads.length).toBe(downloads); // not even downloaded again
+    expect(await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } })).toMatchObject({ driveFileId: 'file-earlier', driveError: null });
+  });
+
+  it('skips a photo another server is copying, but takes over an abandoned claim', async () => {
+    const photo = await prisma.galleryImage.create({ data: { title: `${PREFIX} claimed`, imageUrl: photoUrl('claimed'), driveClaimedAt: new Date() } });
+    const uploads = google.uploads.length;
+    await copier.copyPending();
+    expect(google.uploads.length).toBe(uploads);
+    expect(await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } })).toMatchObject({ driveFileId: null, driveAttempts: 0 });
+
+    await prisma.galleryImage.update({ where: { id: photo.id }, data: { driveClaimedAt: new Date(Date.now() - 11 * 60_000) } });
+    await copier.copyPending();
+    expect(await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } })).toMatchObject({ driveClaimedAt: null });
+    expect((await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } })).driveFileId).toMatch(/^file-/);
+  });
+
+  it('copies each photo once when two servers copy at the same moment (as during a deploy)', async () => {
+    const otherServer = new DriveCopyService(prisma, moduleRefDrive());
+    const photos = await Promise.all(['twin1', 'twin2', 'twin3'].map(name =>
+      prisma.galleryImage.create({ data: { title: `${PREFIX} ${name}`, imageUrl: photoUrl(name) } })));
+    google.uploadDelayMs = 50;
+    try {
+      await Promise.all([copier.copyPending(), otherServer.copyPending()]);
+    } finally {
+      google.uploadDelayMs = 0;
+    }
+    for (const p of photos) {
+      expect(google.uploads.filter(u => u.appProperties?.galleryImageId === p.id)).toHaveLength(1);
+      expect((await prisma.galleryImage.findUniqueOrThrow({ where: { id: p.id } })).driveFileId).toMatch(/^file-/);
+    }
+  });
+
   it('records a failed copy, tries again later, and waits for "Retry" after a few tries', async () => {
     const photo = await prisma.galleryImage.create({ data: { title: `${PREFIX} missing`, imageUrl: photoUrl('missing') } });
     google.missingPhotos.add(original('missing'));
     await copier.copyPending();
     let row = await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } });
-    expect(row).toMatchObject({ driveFileId: null, driveAttempts: 1, driveError: "Couldn't download the photo from the gallery (404)." });
+    expect(row).toMatchObject({ driveFileId: null, driveAttempts: 1, driveError: "Couldn't download the photo from the gallery (404).", driveClaimedAt: null });
 
     for (let i = 1; i < MAX_DRIVE_ATTEMPTS + 2; i++) await copier.copyPending();
     row = await prisma.galleryImage.findUniqueOrThrow({ where: { id: photo.id } });
@@ -311,14 +364,16 @@ describe('Copying gallery photos to Google Drive (e2e)', () => {
     expect((after.body as { waiting: number }).waiting).toBe(waitingBefore + 1);
   });
 
-  it('disconnects: tells Google to drop the access, and photos already copied stay copied', async () => {
+  it("disconnects: forgets the access without cancelling it at Google (another copy of the site may use it), and copied photos stay copied", async () => {
     await request(app.getHttpServer()).delete('/admin/google-drive').set('Authorization', token).expect(204);
-    expect(google.revoked).toContain('refresh-secret-1');
+    expect(google.revoked).toEqual([]);
     expect(await prisma.googleDriveConnection.count()).toBe(0);
     expect(await prisma.galleryImage.count({ where: { title: { startsWith: PREFIX }, driveFileId: { startsWith: 'file-' } } })).toBeGreaterThan(0);
     // With no connection, nothing is copied.
     const count = google.uploads.length;
     await copier.copyPending();
     expect(google.uploads.length).toBe(count);
+    // Disconnecting again is harmless.
+    await request(app.getHttpServer()).delete('/admin/google-drive').set('Authorization', token).expect(204);
   });
 });
